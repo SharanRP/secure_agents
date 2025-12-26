@@ -45,7 +45,7 @@ class ToolResult:
     data: Dict[str, Any] = field(default_factory=dict)
     
     def __str__(self) -> str:
-        status = "✓" if self.success else "✗"
+        status = "[OK]" if self.success else "[X]"
         return f"[{status}] {self.message}"
 
 

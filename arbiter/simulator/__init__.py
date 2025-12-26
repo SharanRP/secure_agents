@@ -61,6 +61,24 @@ from arbiter.simulator.scenarios import (
     run_all_scenarios,
 )
 
+try:
+    from arbiter.simulator.crew import (
+        CREWAI_AVAILABLE,
+        check_api_key,
+        get_arbiter_tools,
+        create_security_admin_agent,
+        create_access_controller_agent,
+        create_researcher_agent,
+        create_onboarding_crew,
+        create_access_control_crew,
+        create_security_incident_crew,
+        run_onboarding_demo,
+        run_access_control_demo,
+        run_security_incident_demo,
+    )
+except ImportError:
+    CREWAI_AVAILABLE = False
+
 __all__ = [
     # Tools
     "ToolResult",
@@ -100,4 +118,6 @@ __all__ = [
     "list_scenarios",
     "run_scenario",
     "run_all_scenarios",
+    # CrewAI
+    "CREWAI_AVAILABLE",
 ]

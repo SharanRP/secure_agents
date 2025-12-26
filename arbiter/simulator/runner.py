@@ -23,18 +23,28 @@ from arbiter.simulator.scenarios import (
     ScenarioResult,
 )
 
+try:
+    from arbiter.simulator.crew import (
+        CREWAI_AVAILABLE,
+        check_api_key,
+        run_onboarding_demo,
+        run_access_control_demo,
+        run_security_incident_demo,
+    )
+except ImportError:
+    CREWAI_AVAILABLE = False
+    check_api_key = lambda: False
+
 
 def print_banner() -> None:
     """Print the Arbiter banner."""
     print("""
-    ╔═══════════════════════════════════════════════════╗
-    ║                                                   ║
-    ║   ░█▀▀█ █▀▀█ █▀▀▄ ░▀░ ▀▀█▀▀ █▀▀ █▀▀█            ║
-    ║   ▒█▄▄█ █▄▄▀ █▀▀▄ ▀█▀ ░░█░░ █▀▀ █▄▄▀            ║
-    ║   ▒█░▒█ ▀░▀▀ ▀▀▀░ ▀▀▀ ░░▀░░ ▀▀▀ ▀░▀▀            ║
-    ║                                                   ║
-    ║   Multi-Agent Identity & Integrity Simulator      ║
-    ╚═══════════════════════════════════════════════════╝
+    +===================================================+
+    |                                                   |
+    |      A R B I T E R                                |
+    |                                                   |
+    |      Multi-Agent Identity & Integrity Simulator   |
+    +===================================================+
     """)
 
 
@@ -102,29 +112,41 @@ def main() -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
+  # Deterministic scenarios (no API key needed)
   python -m arbiter.simulator.runner --list
   python -m arbiter.simulator.runner --scenario onboarding
   python -m arbiter.simulator.runner --all
-  python -m arbiter.simulator.runner --scenario revocation --json
+  
+  # LLM-powered crews (requires OPENAI_API_KEY in .env)
+  python -m arbiter.simulator.runner --crew onboarding
+  python -m arbiter.simulator.runner --crew access
+  python -m arbiter.simulator.runner --crew incident
         """,
     )
     
     parser.add_argument(
         "--scenario", "-s",
         type=str,
-        help="Name of scenario to run",
+        help="Name of deterministic scenario to run",
     )
     
     parser.add_argument(
         "--all", "-a",
         action="store_true",
-        help="Run all scenarios",
+        help="Run all deterministic scenarios",
     )
     
     parser.add_argument(
         "--list", "-l",
         action="store_true",
         help="List available scenarios",
+    )
+    
+    parser.add_argument(
+        "--crew", "-c",
+        type=str,
+        choices=["onboarding", "access", "incident"],
+        help="Run LLM-powered CrewAI demo (requires API key)",
     )
     
     parser.add_argument(
@@ -147,11 +169,28 @@ Examples:
     if args.list:
         scenarios = list_scenarios()
         if args.json:
-            print(json.dumps({"scenarios": scenarios}))
+            data = {
+                "scenarios": scenarios,
+                "crews": ["onboarding", "access", "incident"],
+                "crewai_available": CREWAI_AVAILABLE,
+                "api_key_set": check_api_key() if CREWAI_AVAILABLE else False,
+            }
+            print(json.dumps(data))
         else:
-            print("Available scenarios:")
+            print("Available deterministic scenarios:")
             for name in scenarios:
                 print(f"  - {name}")
+            print("\nAvailable LLM-powered crews:")
+            print("  - onboarding : Onboard a new agent with credentials")
+            print("  - access     : Test access control decisions")
+            print("  - incident   : Handle security incident (revocation)")
+            if CREWAI_AVAILABLE:
+                if check_api_key():
+                    print("\n[OK] CrewAI installed, API key configured")
+                else:
+                    print("\n[!] CrewAI installed but OPENAI_API_KEY not set in .env")
+            else:
+                print("\n[!] CrewAI not installed. Run: uv pip install 'arbiter[simulator]'")
         return 0
     
     if args.all:
@@ -161,6 +200,39 @@ Examples:
     if args.scenario:
         success = run_single_scenario(args.scenario, args.json)
         return 0 if success else 1
+    
+    if args.crew:
+        if not CREWAI_AVAILABLE:
+            print("Error: CrewAI not installed. Run: uv pip install 'arbiter[simulator]'", 
+                  file=sys.stderr)
+            return 1
+        
+        if not check_api_key():
+            print("Error: OPENAI_API_KEY not set in .env file", file=sys.stderr)
+            return 1
+        
+        print(f"\n🤖 Running LLM-powered '{args.crew}' crew...\n")
+        print("="*60)
+        
+        try:
+            if args.crew == "onboarding":
+                result = run_onboarding_demo()
+            elif args.crew == "access":
+                result = run_access_control_demo()
+            elif args.crew == "incident":
+                result = run_security_incident_demo()
+            else:
+                print(f"Unknown crew: {args.crew}", file=sys.stderr)
+                return 1
+            
+            print("\n" + "="*60)
+            print("CREW RESULT:")
+            print("="*60)
+            print(result)
+            return 0
+        except Exception as e:
+            print(f"Error running crew: {e}", file=sys.stderr)
+            return 1
     
     # No action specified
     parser.print_help()

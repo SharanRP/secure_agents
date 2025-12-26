@@ -69,10 +69,10 @@ class ScenarioResult:
         print(f"{'='*60}")
         
         for i, step in enumerate(self.steps, 1):
-            status = "✓" if step.get("success", False) else "✗"
+            status = "[OK]" if step.get("success", False) else "[X]"
             print(f"\n[{i}] {status} {step['description']}")
             if "result" in step:
-                print(f"    → {step['result']}")
+                print(f"    -> {step['result']}")
         
         print(f"\n{'-'*60}")
         print(f"RESULT: {'SUCCESS' if self.success else 'FAILURE'}")
@@ -344,7 +344,7 @@ class CredentialRevocationScenario(Scenario):
             )
         
         # Step 4: ALERT - Agent compromised! Revoke credential
-        self.log_step("⚠️ ALERT: Agent detected as compromised!")
+        self.log_step("[!]️ ALERT: Agent detected as compromised!")
         credential_id = agent.credentials[0]
         revoke_result = authority.revoke_credential_of(
             agent,
