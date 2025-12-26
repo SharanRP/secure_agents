@@ -11,7 +11,7 @@ Paillier enables:
 Reference: Pascal Paillier (1999) - Public-Key Cryptosystems Based on
 Composite Degree Residuosity Classes
 
-Use Cases in Aegis:
+Use Cases in Arbiter:
 - Aggregate trust scores without revealing individual scores
 - Compute statistics on encrypted capability data
 - Privacy-preserving voting and consensus

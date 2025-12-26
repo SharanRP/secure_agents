@@ -50,7 +50,7 @@ from arbiter.common.utils import (
 # =============================================================================
 
 # DID method for Arbiter
-DID_METHOD = "aegis"
+DID_METHOD = "arbiter"
 
 # DID scheme prefix
 DID_PREFIX = f"did:{DID_METHOD}:"

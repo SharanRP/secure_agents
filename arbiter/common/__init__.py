@@ -1,7 +1,7 @@
 """
 Arbiter - Common Layer Package
 
-Shared utilities used across all Aegis components.
+Shared utilities used across all Arbiter components.
 
 - Models: Core data structures (DIDs, VCs, Policies, etc.)
 - Errors: Hierarchical exception classes
@@ -40,7 +40,7 @@ from arbiter.common.models import (
 
 from arbiter.common.errors import (
     # Base
-    AegisError,
+    ArbiterError,
     # Crypto
     CryptoError,
     KeyGenerationError,
@@ -137,7 +137,7 @@ __all__ = [
     # Encryption Models
     "EncryptedValue",
     # Errors - Base
-    "AegisError",
+    "ArbiterError",
     # Errors - Crypto
     "CryptoError",
     "KeyGenerationError",

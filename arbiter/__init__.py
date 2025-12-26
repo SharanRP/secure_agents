@@ -1,7 +1,7 @@
 """
 Arbiter - Production-Grade Identity + Integrity for AI Agents
 
-Aegis provides a complete security layer for autonomous AI agents:
+Arbiter provides a complete security layer for autonomous AI agents:
 
 Identity Layer:
 - Decentralized Identifiers (DIDs) for agent identity
@@ -90,7 +90,7 @@ from arbiter.common import (
     Policy,
     AccessDecision,
     # Errors
-    AegisError,
+    ArbiterError,
 )
 
 
@@ -171,5 +171,5 @@ __all__ = [
     "VerifiableCredential",
     "Policy",
     "AccessDecision",
-    "AegisError",
+    "ArbiterError",
 ]

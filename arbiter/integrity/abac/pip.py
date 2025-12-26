@@ -31,7 +31,7 @@ from arbiter.common.models import (
     ZKProof,
     ProofType,
 )
-from arbiter.common.errors import AegisError
+from arbiter.common.errors import ArbiterError
 from arbiter.common.utils import utc_now
 from arbiter.integrity.policy_models import AttributeCategory
 

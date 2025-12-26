@@ -16,7 +16,7 @@
 
 ## 1. Agent Onboarding
 
-When a new AI agent joins the Aegis ecosystem.
+When a new AI agent joins the Arbiter ecosystem.
 
 ```mermaid
 sequenceDiagram

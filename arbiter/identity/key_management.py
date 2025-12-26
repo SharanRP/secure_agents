@@ -32,7 +32,7 @@ from arbiter.common.models import PublicKey, PrivateKey
 from arbiter.common.errors import (
     KeyGenerationError,
     CryptoError,
-    AegisError,
+    ArbiterError,
 )
 from arbiter.common.utils import (
     bytes_to_base58,
@@ -428,7 +428,7 @@ class KeyManager:
             ManagedKeyPair with master key
         """
         if seed:
-            master_bytes = sha256_hash(b"aegis-master-v1" + seed)
+            master_bytes = sha256_hash(b"arbiter-master-v1" + seed)
         else:
             master_bytes = secrets.token_bytes(32)
         
@@ -487,7 +487,7 @@ class KeyManager:
             )
         
         # HKDF-like derivation
-        info = f"aegis-derive-v1:{purpose}:{index}".encode()
+        info = f"arbiter-derive-v1:{purpose}:{index}".encode()
         derived = hashlib.sha256(master_bytes + info).digest()
         
         return derived

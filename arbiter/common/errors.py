@@ -17,7 +17,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 
-class AegisError(Exception):
+class ArbiterError(Exception):
     """Base exception for all Arbiter errors.
     
     Attributes:
@@ -29,7 +29,7 @@ class AegisError(Exception):
     def __init__(
         self,
         message: str,
-        error_code: str = "AEGIS_ERROR",
+        error_code: str = "ARBITER_ERROR",
         context: Optional[dict[str, Any]] = None,
     ) -> None:
         super().__init__(message)
@@ -50,7 +50,7 @@ class AegisError(Exception):
 # Cryptographic Errors
 # =============================================================================
 
-class CryptoError(AegisError):
+class CryptoError(ArbiterError):
     """Base exception for cryptographic operation failures."""
 
     def __init__(
@@ -147,7 +147,7 @@ class ProofError(CryptoError):
 # Identity Layer Errors
 # =============================================================================
 
-class IdentityError(AegisError):
+class IdentityError(ArbiterError):
     """Base exception for identity-related errors."""
 
     def __init__(
@@ -273,7 +273,7 @@ class NonRevocationProofError(RevocationError):
 # Authorization Errors (ABAC)
 # =============================================================================
 
-class AuthorizationError(AegisError):
+class AuthorizationError(ArbiterError):
     """Base exception for authorization-related errors."""
 
     def __init__(
@@ -343,7 +343,7 @@ class AttributeError(AuthorizationError):
 # Registry/Ledger Errors
 # =============================================================================
 
-class RegistryError(AegisError):
+class RegistryError(ArbiterError):
     """Base exception for registry/ledger operations."""
 
     def __init__(
@@ -377,7 +377,7 @@ class RegistryPublishError(RegistryError):
 # Verification Errors
 # =============================================================================
 
-class VerificationError(AegisError):
+class VerificationError(ArbiterError):
     """Verification operation failed."""
 
     def __init__(

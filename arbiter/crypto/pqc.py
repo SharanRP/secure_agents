@@ -43,7 +43,7 @@ SECURITY_LEVEL_1 = 1  # ~AES-128 equivalent
 SECURITY_LEVEL_3 = 3  # ~AES-192 equivalent
 SECURITY_LEVEL_5 = 5  # ~AES-256 equivalent
 
-# Default security level for Aegis
+# Default security level for Arbiter
 DEFAULT_SECURITY_LEVEL = SECURITY_LEVEL_3
 
 # Key sizes (in bytes) - based on Dilithium3 and Kyber768

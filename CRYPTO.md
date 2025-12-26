@@ -75,7 +75,7 @@ shared_secret = kyber_decapsulate(keypair.private_key, ciphertext)
 
 ### 1.3 Hybrid Mode
 
-For transitional security, Aegis supports hybrid signatures combining:
+For transitional security, Arbiter supports hybrid signatures combining:
 - Dilithium (PQC) + Ed25519 (classical)
 
 Both signatures must verify for acceptance.
@@ -128,7 +128,7 @@ Private Key:
 2. Verify Schnorr proof
 3. Check pairing equation
 
-### 2.5 Usage in Aegis
+### 2.5 Usage in Arbiter
 
 ```python
 # Credential signing

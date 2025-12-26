@@ -502,7 +502,7 @@ class DIDResolver:
         """Register a registry for a DID method.
         
         Args:
-            method: DID method name (e.g., "aegis")
+            method: DID method name (e.g., "arbiter")
             registry: Registry interface for this method
         """
         self._method_handlers[method] = registry
