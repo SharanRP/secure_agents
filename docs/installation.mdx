@@ -88,10 +88,12 @@ pip install arbiter[crew]
 ```
 
 <Warning>
-CrewAI integration requires an OpenAI API key. Set it in your environment:
+CrewAI integration requires an LLM API key. Set either OpenAI or MegaLLM in your environment:
 
 ```bash
 export OPENAI_API_KEY="your-api-key-here"
+# OR
+export MEGALLM_API_KEY="your-megallm-key-here"
 ```
 </Warning>
 
@@ -119,8 +121,9 @@ Create a `.env` file in your project root:
 ARBITER_LOG_LEVEL=INFO
 ARBITER_KEY_STORAGE_PATH=./keys
 
-# Optional: For CrewAI simulations
+# Optional: For CrewAI simulations (OpenAI or MegaLLM)
 OPENAI_API_KEY=your-api-key
+# MEGALLM_API_KEY=your-megallm-key
 ```
 
 ### Configuration File
@@ -196,10 +199,12 @@ my-agent-project/
     pip install arbiter[crew]
     ```
     
-    And set your OpenAI API key:
+    And set your API key:
     
     ```bash
     export OPENAI_API_KEY="your-key"
+    # or
+    export MEGALLM_API_KEY="your-key"
     ```
   </Accordion>
 </AccordionGroup>

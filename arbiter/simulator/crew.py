@@ -25,12 +25,19 @@ load_dotenv()
 # Check for API key
 def check_api_key() -> bool:
     """Check if OpenAI API key is configured."""
-    key = os.getenv("OPENAI_API_KEY", "")
-    return bool(key and key != "your-openai-api-key-here")
+    openai_key = os.getenv("OPENAI_API_KEY", "")
+    if openai_key and openai_key != "your-openai-api-key-here":
+        return True
+        
+    mega_key = os.getenv("MEGALLM_API_KEY", "")
+    if mega_key and mega_key != "your-megallm-api-key-here":
+        return True
+        
+    return False
 
 
 try:
-    from crewai import Agent, Task, Crew, Process
+    from crewai import Agent, Task, Crew, Process, LLM
     from crewai.tools import BaseTool
     from pydantic import BaseModel, Field
     CREWAI_AVAILABLE = True
@@ -39,6 +46,7 @@ except ImportError:
     Agent = None
     Task = None
     Crew = None
+    LLM = None
     BaseTool = object
 
 from arbiter.simulator.tools import (
@@ -161,6 +169,20 @@ if CREWAI_AVAILABLE:
 # CrewAI Agent Factory
 # =============================================================================
 
+def get_llm() -> Optional[Any]:
+    """Get the LLM configuration."""
+    if not CREWAI_AVAILABLE or LLM is None:
+        return None
+        
+    megallm_key = os.getenv("MEGALLM_API_KEY")
+    if megallm_key:
+        return LLM(
+            model="deepseek-r1-distill-llama-70b",
+            base_url="https://ai.megallm.io/v1",
+            api_key=megallm_key
+        )
+    return None
+
 def get_arbiter_tools() -> List:
     """Get all Arbiter tools for CrewAI agents."""
     if not CREWAI_AVAILABLE:
@@ -192,6 +214,8 @@ def create_security_admin_agent() -> "Agent":
         identities, and revoke access when security incidents occur. You take 
         security seriously and always verify before granting access.""",
         tools=get_arbiter_tools(),
+
+        llm=get_llm(),
         verbose=True,
     )
 
@@ -216,6 +240,7 @@ def create_access_controller_agent() -> "Agent":
             RequestAccessTool(),
             GetEventLogTool(),
         ],
+        llm=get_llm(),
         verbose=True,
     )
 
@@ -237,6 +262,8 @@ def create_researcher_agent() -> "Agent":
         tools=[
             RequestAccessTool(),
         ],
+
+        llm=get_llm(),
         verbose=True,
     )
 
@@ -254,7 +281,7 @@ def create_onboarding_crew() -> "Crew":
         raise ImportError("CrewAI not installed")
     
     if not check_api_key():
-        raise ValueError("OPENAI_API_KEY not set in .env file")
+        raise ValueError("API Key (OPENAI_API_KEY or MEGALLM_API_KEY) not set in .env file")
     
     # Reset simulation context
     reset_context()
@@ -290,7 +317,7 @@ def create_access_control_crew() -> "Crew":
         raise ImportError("CrewAI not installed")
     
     if not check_api_key():
-        raise ValueError("OPENAI_API_KEY not set in .env file")
+        raise ValueError("API Key (OPENAI_API_KEY or MEGALLM_API_KEY) not set in .env file")
     
     # Setup: Create agent with credentials
     reset_context()
@@ -339,7 +366,7 @@ def create_security_incident_crew() -> "Crew":
         raise ImportError("CrewAI not installed")
     
     if not check_api_key():
-        raise ValueError("OPENAI_API_KEY not set in .env file")
+        raise ValueError("API Key (OPENAI_API_KEY or MEGALLM_API_KEY) not set in .env file")
     
     # Setup: Create agent with credentials
     reset_context()
