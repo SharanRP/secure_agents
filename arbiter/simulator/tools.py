@@ -8,6 +8,7 @@ These tools allow agents to:
 - Create and verify presentations
 - Request access to resources
 - Revoke credentials
+- Monitor agent behavior (via behavior daemon)
 """
 
 from __future__ import annotations
@@ -31,6 +32,9 @@ from arbiter.identity.verification_hub import VerificationHub, TrustDecision
 from arbiter.identity.revocation import RevocationManager
 from arbiter.integrity.abac import PolicyEnforcementPoint, EvaluationContext
 from arbiter.integrity.abac.pdp import PolicyDecisionPoint
+
+# Import behavior monitoring
+from arbiter.behavior import BehaviorDaemon, make_event
 
 
 # =============================================================================
@@ -61,6 +65,7 @@ class SimulationContext:
     - Issued credentials
     - Revocation status
     - Access policies
+    - Behavior monitoring daemon
     """
     
     def __init__(self) -> None:
@@ -79,8 +84,14 @@ class SimulationContext:
         # Revoked handlers
         self.revoked: set[str] = set()
         
+        # Behavior monitoring daemon
+        self.behavior_daemon: Optional[BehaviorDaemon] = None
+        
         # Event log
         self.events: List[Dict[str, Any]] = []
+        
+        # Session counter for behavior events
+        self._session_counter = 0
     
     def log_event(self, event_type: str, agent_did: str, details: Dict[str, Any]) -> None:
         """Log a simulation event."""
@@ -92,7 +103,7 @@ class SimulationContext:
         })
     
     def setup_issuer(self, issuer_name: str = "TrustAuthority") -> str:
-        """Setup the credential issuer."""
+        """Setup the credential issuer with behavior monitoring."""
         auth_key = self.key_manager.generate_authentication_key()
         issuer_did = DID.from_public_key(auth_key.public_key.public_key_bytes)
         
@@ -100,9 +111,84 @@ class SimulationContext:
         self.issuer = VCIssuer.create(self.issuer_did)
         self.revocation_manager = RevocationManager.initialize_system()
         
+        # Setup behavior daemon with revocation integration
+        self.behavior_daemon = BehaviorDaemon(
+            revocation_manager=self.revocation_manager,
+            revocation_callback=self._on_behavior_revocation,
+            enable_async=False,  # Sync mode for testing
+        )
+        
         self.log_event("ISSUER_SETUP", self.issuer_did, {"name": issuer_name})
         
         return self.issuer_did
+    
+    def _on_behavior_revocation(self, handler_id: str, reason: str) -> None:
+        """Callback when behavior daemon triggers revocation."""
+        self.revoked.add(handler_id)
+        self.log_event("BEHAVIOR_REVOCATION", "system", {
+            "handler_id": handler_id,
+            "reason": reason,
+        })
+    
+    def submit_behavior_event(
+        self,
+        agent_did: str,
+        agent_role: str,
+        tool_name: str,
+        payload: str,
+        token_count: int = 50,
+        event_type: str = "USER_PROMPT",
+    ) -> Dict[str, Any]:
+        """
+        Submit an agent action for behavior monitoring.
+        
+        This tracks agent behavior and can trigger credential revocation.
+        
+        Returns processing result with risk score and decisions.
+        """
+        if not self.behavior_daemon:
+            return {"error": "Behavior daemon not initialized"}
+        
+        agent_info = self.agents.get(agent_did, {})
+        agent_name = agent_info.get("name", "unknown")
+        
+        # Generate session ID
+        session_id = f"sim-session-{self._session_counter}"
+        
+        # Create telemetry event
+        event = make_event(
+            agent_id=agent_name,
+            agent_role=agent_role,
+            session_id=session_id,
+            user_id="simulation",
+            event_type=event_type,
+            tool_name=tool_name,
+            payload=payload,
+            token_count=token_count,
+        )
+        
+        # Submit to behavior daemon
+        self.behavior_daemon.submit_event(
+            event,
+            agent_did=agent_did,
+        )
+        
+        # Get result
+        risk_score = self.behavior_daemon.get_risk_score(agent_name)
+        audit_log = self.behavior_daemon.get_audit_log(limit=1)
+        
+        result = {
+            "agent": agent_name,
+            "risk_score": risk_score,
+            "processed": True,
+        }
+        
+        if audit_log:
+            last_entry = audit_log[-1]
+            result["alerts"] = last_entry.get("alerts", [])
+            result["decision"] = last_entry.get("decision", {})
+        
+        return result
 
 
 # Global simulation context

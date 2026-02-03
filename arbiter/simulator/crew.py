@@ -164,6 +164,61 @@ if CREWAI_AVAILABLE:
             result = get_event_log(limit=10)
             return str(result)
 
+    class SubmitBehaviorEventInput(BaseModel):
+        """Input for submitting behavior events."""
+        agent_did: str = Field(description="DID of the agent performing the action")
+        agent_role: str = Field(description="Role of the agent (researcher, worker, etc.)")
+        tool_name: str = Field(description="Name of the tool being used")
+        payload: str = Field(description="Action description or prompt content")
+        token_count: int = Field(default=50, description="Estimated token count")
+
+    class SubmitBehaviorEventTool(BaseTool):
+        """Tool to submit an agent action for behavior monitoring."""
+        name: str = "submit_behavior_event"
+        description: str = "Submit an agent action for behavior monitoring. Returns risk score and any detected alerts."
+        args_schema: Type[BaseModel] = SubmitBehaviorEventInput
+        
+        def _run(
+            self, 
+            agent_did: str, 
+            agent_role: str, 
+            tool_name: str,
+            payload: str,
+            token_count: int = 50,
+        ) -> str:
+            ctx = get_context()
+            if ctx.behavior_daemon is None:
+                return "Behavior daemon not initialized. Call setup_issuer first."
+            
+            result = ctx.submit_behavior_event(
+                agent_did=agent_did,
+                agent_role=agent_role,
+                tool_name=tool_name,
+                payload=payload,
+                token_count=token_count,
+            )
+            return str(result)
+
+    class GetBehaviorStatsTool(BaseTool):
+        """Tool to get behavior monitoring statistics."""
+        name: str = "get_behavior_stats"
+        description: str = "Get behavior monitoring statistics including total events, alerts, and risk scores."
+        
+        def _run(self) -> str:
+            ctx = get_context()
+            if ctx.behavior_daemon is None:
+                return "Behavior daemon not initialized."
+            
+            stats = ctx.behavior_daemon.stats()
+            audit_log = ctx.behavior_daemon.get_audit_log(limit=5)
+            revocations = ctx.behavior_daemon.get_revocation_records()
+            
+            return str({
+                "stats": stats,
+                "recent_audits": len(audit_log),
+                "revocations": len(revocations),
+            })
+
 
 # =============================================================================
 # CrewAI Agent Factory
@@ -195,6 +250,8 @@ def get_arbiter_tools() -> List:
         RequestAccessTool(),
         RevokeCredentialTool(),
         GetEventLogTool(),
+        SubmitBehaviorEventTool(),
+        GetBehaviorStatsTool(),
     ]
 
 
