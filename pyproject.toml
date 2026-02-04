@@ -24,6 +24,10 @@ simulator = [
     "crewai>=0.80.0",
     "crewai-tools>=0.14.0",
 ]
+behavior-ml = [
+    # Optional heavy deps for LSTM/Transformer sequence modeling
+    "torch>=2.2.0",
+]
 pqc = [
     # Post-quantum cryptography - optional due to platform constraints
     # "pqcrypto>=0.1.0",  # Uncomment when available

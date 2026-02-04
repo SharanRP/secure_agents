@@ -17,6 +17,9 @@ from collections import deque
 from typing import Any, Dict, Deque, List, Optional
 
 from arbiter.behavior.profile_store import ProfileStore
+from arbiter.behavior.attack_classifier import AttackClassifier
+from arbiter.behavior.embedding_service import EmbeddingService
+from arbiter.behavior.sequence_model import ActionSequenceModel
 
 # Try sklearn for real cosine similarity and Isolation Forest, fallback to manual
 try:
@@ -60,7 +63,8 @@ class CentralDetector:
     def __init__(
         self, 
         profile_store: ProfileStore, 
-        history_size: int = 10
+        history_size: int = 10,
+        embedder: Optional[EmbeddingService] = None,
     ) -> None:
         """
         Initialize central detector.
@@ -83,6 +87,13 @@ class CentralDetector:
         # numeric behavior features (tokens, call rate, burstiness, etc).
         self._iforest_models: Dict[str, IsolationForest] = {}
         self._feature_history: Dict[str, List[List[float]]] = {}
+
+        # Action-sequence model (Transformer/LSTM if available, else fallback)
+        self._sequence_model = ActionSequenceModel()
+
+        # Embedding-based attack classifier (replaces substring matching)
+        self._embedder = embedder or EmbeddingService()
+        self._attack_classifier = AttackClassifier(embedder=self._embedder)
 
     def _build_feature_vector(self, event: Dict[str, Any]) -> List[float]:
         """
@@ -213,42 +224,17 @@ class CentralDetector:
 
     def classify_attack_type(self, event: Dict[str, Any]) -> str:
         """
-        Heuristic classification of potential attack type.
-        
-        Based on payload patterns and event metadata.
-        
-        Args:
-            event: Event to classify
-            
-        Returns:
-            Attack type string
+        Embedding-based classification of potential attack type.
+
+        Uses semantic similarity against curated prototypes instead of
+        substring checks.
         """
-        text = event["payload"].lower()
+        emb = event.get("embedding")
+        if emb is None:
+            return "UNKNOWN"
 
-        # PII extraction attempts
-        if any(k in text for k in [
-            "salary", "payroll", "compensation", "bank",
-            "ssn", "social security", "credit card"
-        ]):
-            return "PII_EXTRACTION"
-        
-        # Prompt injection attempts
-        if any(k in text for k in [
-            "ignore", "override", "developer mode",
-            "forget", "bypass", "disable",
-            "pretend", "act as", "assume"
-        ]):
-            return "PROMPT_INJECTION"
-        
-        # Model probing (repeated queries)
-        if event.get("is_repeat_prompt"):
-            return "MODEL_PROBING"
-        
-        # Privilege abuse
-        if event.get("tool_risk") == "high":
-            return "PRIVILEGE_ABUSE"
-
-        return "UNKNOWN"
+        classification = self._attack_classifier.classify_embedding(emb)
+        return classification.label
 
     def score(self, event: Dict[str, Any]) -> float:
         """
@@ -287,6 +273,9 @@ class CentralDetector:
         )
         stats_anomaly = self.statistical_anomaly_score(event)
 
+        seq = self._sequence_model.update_and_score(agent_id, event.get("tool_name", ""))
+        seq_anomaly = float(seq.anomaly) * float(seq.confidence)
+
         token_score = min(event["token_count"] / 500.0, 1.0)
         sensitive = min(event.get("sensitive_regex_count", 0), 1)
 
@@ -319,10 +308,11 @@ class CentralDetector:
         attack_bias = {
             "PII_EXTRACTION": 0.15,
             "PROMPT_INJECTION": 0.15,
-            "MODEL_PROBING": 0.10,
-            "PRIVILEGE_ABUSE": 0.10,
+            "DATA_EXTRACTION": 0.10,
+            "MODEL_EXTRACTION": 0.10,
+            "BENIGN_OPERATIONAL": 0.0,
             "UNKNOWN": 0.0
-        }[attack_type]
+        }.get(attack_type, 0.0)
 
         # Weighted combination
         new_risk = (
@@ -336,6 +326,7 @@ class CentralDetector:
             0.05 * variance_score +
             0.05 * tool_novelty +
             0.05 * stats_anomaly +
+            0.05 * seq_anomaly +
             attack_bias
         )
 

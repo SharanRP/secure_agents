@@ -172,6 +172,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+behavior-ml = [
+    { name = "torch" },
+]
 dev = [
     { name = "mypy" },
     { name = "ruff" },
@@ -195,8 +198,9 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.1.0" },
     { name = "scikit-learn", specifier = ">=1.5.0" },
     { name = "sentence-transformers", specifier = ">=3.0.0" },
+    { name = "torch", marker = "extra == 'behavior-ml'", specifier = ">=2.2.0" },
 ]
-provides-extras = ["dev", "simulator", "pqc"]
+provides-extras = ["dev", "simulator", "behavior-ml", "pqc"]
 
 [[package]]
 name = "attrs"
