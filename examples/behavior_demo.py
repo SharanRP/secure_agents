@@ -11,7 +11,7 @@ Run with: python3 examples/behavior_demo.py
 """
 
 import time
-from arbiter import Identity, Integrity, Behavior, make_behavior_event
+from arbiter import Identity, Integrity, Behavior
 from arbiter.simulator.tools import get_context, reset_context
 from arbiter.simulator.agents import create_identity_authority, create_researcher
 
@@ -60,15 +60,20 @@ def main():
     researcher = create_researcher("ResearchBot")
     print(f"✓ Created researcher: {researcher.name} ({researcher.did[:30]}...)")
     
-    # Issue credentials
+    # Issue credentials with capabilities and allowed tool claims
+    credential_claims = {
+        "capabilities": ["search", "read", "analyze"],
+        "role": "researcher",
+        "department": "R&D",
+        # Dynamic behavior-layer authorization: which tools this credential allows.
+        # On-host detectors will prefer this over static role-based rules.
+        "allowed_tools": ["SearchTool", "DocsTool", "CalendarTool"],
+    }
+
     issue_result = authority.issue_credential_to(
         researcher,
         "ResearcherCredential",
-        {
-            "capabilities": ["search", "read", "analyze"],
-            "role": "researcher",
-            "department": "R&D",
-        },
+        credential_claims,
     )
     print(f"✓ Issued credential: {issue_result.data.get('credential_id', '')[:30]}...")
     
@@ -77,7 +82,7 @@ def main():
     # =========================================================================
     print_step(3, "Simulating Normal Agent Activity")
     
-    # Submit normal behavior events
+    # Submit normal behavior events using only allowed tools
     normal_activities = [
         ("SearchTool", "Search for recent publications on machine learning"),
         ("SearchTool", "Find papers about neural networks"),

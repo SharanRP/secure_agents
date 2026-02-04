@@ -14,16 +14,19 @@ Uses:
 
 import numpy as np
 from collections import deque
-from typing import Any, Dict, Deque, Optional
+from typing import Any, Dict, Deque, List, Optional
 
 from arbiter.behavior.profile_store import ProfileStore
 
-# Try sklearn for real cosine similarity, fallback to manual
+# Try sklearn for real cosine similarity and Isolation Forest, fallback to manual
 try:
     from sklearn.metrics.pairwise import cosine_similarity
+    from sklearn.ensemble import IsolationForest
     SKLEARN_AVAILABLE = True
+    ISOLATION_FOREST_AVAILABLE = True
 except ImportError:
     SKLEARN_AVAILABLE = False
+    ISOLATION_FOREST_AVAILABLE = False
 
 
 def _cosine_similarity_manual(a: np.ndarray, b: np.ndarray) -> float:
@@ -74,6 +77,89 @@ class CentralDetector:
         
         # Per-agent semantic history (embedding window)
         self.semantic_history: Dict[str, Deque[np.ndarray]] = {}
+
+        # Per-agent statistical anomaly models and feature history
+        # Uses Isolation Forest when available to detect outliers in
+        # numeric behavior features (tokens, call rate, burstiness, etc).
+        self._iforest_models: Dict[str, IsolationForest] = {}
+        self._feature_history: Dict[str, List[List[float]]] = {}
+
+    def _build_feature_vector(self, event: Dict[str, Any]) -> List[float]:
+        """
+        Build numeric feature vector for statistical anomaly detection.
+
+        Features are intentionally simple and low-dimensional to keep
+        Isolation Forest fast and robust:
+        - token_count
+        - tokens_per_second
+        - sensitive_regex_count
+        - calls_ewma (from profile)
+        - token_ewma (from profile)
+        """
+        agent_id = event["agent_id"]
+        profile = self.profile_store.get_profile(agent_id)
+
+        tokens = float(event.get("token_count", 0))
+        tps = float(event.get("tokens_per_second", 0.0))
+        sensitive = float(event.get("sensitive_regex_count", 0))
+
+        calls_ewma = 0.0
+        token_ewma = 0.0
+
+        if profile:
+            calls_ewma = float(profile.get("calls_ewma", 0.0))
+            token_ewma = float(profile.get("token_ewma", 0.0))
+
+        return [tokens, tps, sensitive, calls_ewma, token_ewma]
+
+    def statistical_anomaly_score(self, event: Dict[str, Any]) -> float:
+        """
+        Compute statistical anomaly score using Isolation Forest.
+
+        Returns:
+            Score in [0, 1], where higher means more anomalous.
+            Returns 0.0 if Isolation Forest is unavailable or there
+            is insufficient history to train a model.
+        """
+        if not ISOLATION_FOREST_AVAILABLE:
+            return 0.0
+
+        agent_id = event["agent_id"]
+        feature_vec = self._build_feature_vector(event)
+
+        history = self._feature_history.setdefault(agent_id, [])
+        history.append(feature_vec)
+
+        # Require a minimum history size before training
+        min_history = max(10, self.history_size)
+        if len(history) < min_history:
+            return 0.0
+
+        # Train or update model on recent history window
+        window_size = max(min_history, 2 * self.history_size)
+        recent = history[-window_size:]
+
+        model = self._iforest_models.get(agent_id)
+        if model is None:
+            model = IsolationForest(
+                n_estimators=50,
+                contamination=0.1,
+                random_state=42,
+            )
+            self._iforest_models[agent_id] = model
+
+        try:
+            model.fit(recent)
+            # Isolation Forest decision_function: negative = more anomalous
+            raw_score = -float(model.decision_function([feature_vec])[0])
+        except Exception:
+            # Be conservative on failure
+            return 0.0
+
+        # Normalize rough anomaly score to [0, 1] using a simple clamp
+        # Typical decision_function values are around [-0.5, 0.5]
+        normalized = max(0.0, min(raw_score + 0.5, 1.0))
+        return float(normalized)
 
     def semantic_drift(self, event: Dict[str, Any]) -> float:
         """
@@ -199,6 +285,7 @@ class CentralDetector:
         window_drift = self.sliding_window_drift(
             agent_id, event["embedding"]
         )
+        stats_anomaly = self.statistical_anomaly_score(event)
 
         token_score = min(event["token_count"] / 500.0, 1.0)
         sensitive = min(event.get("sensitive_regex_count", 0), 1)
@@ -239,15 +326,16 @@ class CentralDetector:
 
         # Weighted combination
         new_risk = (
-            0.25 * drift +
-            0.15 * window_drift +
-            0.15 * token_score +
-            0.10 * sensitive +
-            0.10 * burst_score +
-            0.10 * repeat_score +
-            0.10 * call_rate_score +
+            0.22 * drift +
+            0.13 * window_drift +
+            0.13 * token_score +
+            0.08 * sensitive +
+            0.08 * burst_score +
+            0.08 * repeat_score +
+            0.08 * call_rate_score +
             0.05 * variance_score +
             0.05 * tool_novelty +
+            0.05 * stats_anomaly +
             attack_bias
         )
 
@@ -295,3 +383,5 @@ class CentralDetector:
         """Reset all detector state."""
         self.risk_history.clear()
         self.semantic_history.clear()
+        self._iforest_models.clear()
+        self._feature_history.clear()
