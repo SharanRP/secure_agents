@@ -31,6 +31,9 @@ except ImportError:
     SKLEARN_AVAILABLE = False
     ISOLATION_FOREST_AVAILABLE = False
 
+# Require some history before semantic drift is trusted
+MIN_SEMANTIC_EVENTS = 5
+
 
 def _cosine_similarity_manual(a: np.ndarray, b: np.ndarray) -> float:
     """Manual cosine similarity calculation."""
@@ -184,8 +187,14 @@ class CentralDetector:
         Returns:
             Drift score (0 = no drift, 1 = maximum drift)
         """
+        if not self._embedder.is_ml_enabled:
+            return 0.0
+
         profile = self.profile_store.get_profile(event["agent_id"])
         if not profile or profile["embedding_centroid"] is None:
+            return 0.0
+
+        if profile.get("event_count", 0) < MIN_SEMANTIC_EVENTS:
             return 0.0
 
         baseline = profile["embedding_centroid"]
@@ -212,8 +221,12 @@ class CentralDetector:
         Returns:
             Window drift score
         """
+        if not self._embedder.is_ml_enabled:
+            return 0.0
+
         history = self.semantic_history.get(agent_id)
-        if not history or len(history) < 2:
+        min_history = max(2, MIN_SEMANTIC_EVENTS)
+        if not history or len(history) < min_history:
             return 0.0
 
         similarities = [
@@ -229,6 +242,9 @@ class CentralDetector:
         Uses semantic similarity against curated prototypes instead of
         substring checks.
         """
+        if not self._embedder.is_ml_enabled:
+            return "UNKNOWN"
+
         emb = event.get("embedding")
         if emb is None:
             return "UNKNOWN"

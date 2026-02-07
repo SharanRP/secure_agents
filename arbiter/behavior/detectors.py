@@ -23,6 +23,7 @@ from arbiter.behavior.profile_store import ProfileStore
 BURST_TOKENS_PER_SECOND_THRESHOLD = 200
 SESSION_LENGTH_THRESHOLD = 30
 TOOL_SWITCH_THRESHOLD = 3
+MIN_PROFILE_EVENTS = 5
 
 # Static fallback tool authorization rules (agent_role -> allowed tools).
 # Dynamic authorization derived from credential claims will override this
@@ -103,6 +104,9 @@ class OnHostDetectors:
         """Detect unusual token count spikes."""
         if not profile:
             return []
+
+        if profile.get("event_count", 0) < MIN_PROFILE_EVENTS:
+            return []
         
         baseline = max(profile["token_ewma"], 1)
         if event["token_count"] > 4 * baseline:
@@ -146,6 +150,9 @@ class OnHostDetectors:
     ) -> List[Tuple[str, float]]:
         """Detect repeated identical queries."""
         if not profile:
+            return []
+
+        if not event.get("is_repeat_prompt"):
             return []
         
         recent_repeats = sum(
