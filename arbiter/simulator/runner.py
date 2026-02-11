@@ -30,6 +30,7 @@ try:
         run_onboarding_demo,
         run_access_control_demo,
         run_security_incident_demo,
+        run_full_simulation_demo,
     )
 except ImportError:
     CREWAI_AVAILABLE = False
@@ -121,6 +122,9 @@ Examples:
   python -m arbiter.simulator.runner --crew onboarding
   python -m arbiter.simulator.runner --crew access
   python -m arbiter.simulator.runner --crew incident
+  
+  # Full end-to-end simulation
+  python -m arbiter.simulator.runner --crew simulation
         """,
     )
     
@@ -145,7 +149,7 @@ Examples:
     parser.add_argument(
         "--crew", "-c",
         type=str,
-        choices=["onboarding", "access", "incident"],
+        choices=["onboarding", "access", "incident", "simulation"],
         help="Run LLM-powered CrewAI demo (requires API key)",
     )
     
@@ -171,7 +175,7 @@ Examples:
         if args.json:
             data = {
                 "scenarios": scenarios,
-                "crews": ["onboarding", "access", "incident"],
+                "crews": ["onboarding", "access", "incident", "simulation"],
                 "crewai_available": CREWAI_AVAILABLE,
                 "api_key_set": check_api_key() if CREWAI_AVAILABLE else False,
             }
@@ -184,6 +188,7 @@ Examples:
             print("  - onboarding : Onboard a new agent with credentials")
             print("  - access     : Test access control decisions")
             print("  - incident   : Handle security incident (revocation)")
+            print("  - simulation : Run complete end-to-end lifecycle demo")
             if CREWAI_AVAILABLE:
                 if check_api_key():
                     print("\n[OK] CrewAI installed, API key configured")
@@ -221,6 +226,8 @@ Examples:
                 result = run_access_control_demo()
             elif args.crew == "incident":
                 result = run_security_incident_demo()
+            elif args.crew == "simulation":
+                result = run_full_simulation_demo()
             else:
                 print(f"Unknown crew: {args.crew}", file=sys.stderr)
                 return 1
