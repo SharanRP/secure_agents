@@ -64,6 +64,7 @@ def make_event(
     timestamp: Optional[float] = None,
     agent_did: Optional[str] = None,
     credential_id: Optional[str] = None,
+    credential_claims: Optional[dict] = None,
 ) -> dict:
     """
     Create a normalized telemetry event.
@@ -85,6 +86,8 @@ def make_event(
         timestamp: Event timestamp (defaults to now)
         agent_did: Optional agent DID for revocation integration
         credential_id: Optional credential ID for revocation
+        credential_claims: Optional credential claims (e.g. capabilities,
+            allowed tools) for dynamic authorization in behavior layer
         
     Returns:
         Normalized event dictionary ready for processing
@@ -138,4 +141,7 @@ def make_event(
         "token_count": int(token_count),
         "sensitive_regex_count": int(sensitive_hits),
         "timestamp": float(timestamp),
+        # Raw credential claims are passed through so that behavior-layer
+        # detectors can derive dynamic authorization from them when present.
+        "credential_claims": credential_claims or {},
     }

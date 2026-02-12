@@ -148,8 +148,10 @@ class BehaviorDaemon:
         self.event_bus = EventBus()
         self.profile_store = ProfileStore()
         self.onhost_detectors = OnHostDetectors(self.profile_store)
-        self.central_detector = CentralDetector(self.profile_store)
-        self.watchdog = Watchdog()
+        # Share embedder instance to avoid loading models multiple times
+        embedder = self.event_bus.embedding_service
+        self.central_detector = CentralDetector(self.profile_store, embedder=embedder)
+        self.watchdog = Watchdog(embedder=embedder)
         self.policy_engine = PolicyEngine()
         
         # Revocation integration

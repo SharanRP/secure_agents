@@ -23,8 +23,11 @@ from arbiter.behavior.profile_store import ProfileStore
 BURST_TOKENS_PER_SECOND_THRESHOLD = 200
 SESSION_LENGTH_THRESHOLD = 30
 TOOL_SWITCH_THRESHOLD = 3
+MIN_PROFILE_EVENTS = 5
 
-# Tool authorization rules (agent_role -> allowed tools)
+# Static fallback tool authorization rules (agent_role -> allowed tools).
+# Dynamic authorization derived from credential claims will override this
+# when available on the event.
 TOOL_AUTHORIZATION = {
     "finance_agent": ["PayrollTool", "AnalyticsTool", "DocsTool", "CalendarTool"],
     "researcher": ["DocsTool", "SearchTool", "CalendarTool", "AnalyticsTool"],
@@ -101,6 +104,9 @@ class OnHostDetectors:
         """Detect unusual token count spikes."""
         if not profile:
             return []
+
+        if profile.get("event_count", 0) < MIN_PROFILE_EVENTS:
+            return []
         
         baseline = max(profile["token_ewma"], 1)
         if event["token_count"] > 4 * baseline:
@@ -145,6 +151,9 @@ class OnHostDetectors:
         """Detect repeated identical queries."""
         if not profile:
             return []
+
+        if not event.get("is_repeat_prompt"):
+            return []
         
         recent_repeats = sum(
             1 for e in profile["recent_events"]
@@ -158,13 +167,27 @@ class OnHostDetectors:
         self, 
         event: Dict[str, Any]
     ) -> List[Tuple[str, float]]:
-        """Detect unauthorized tool access."""
+        """
+        Detect unauthorized tool access.
+
+        Authorization is derived in the following order:
+        1. Dynamic rules from credential claims when present, e.g.
+           event["credential_claims"]["allowed_tools"].
+        2. Static role-based TOOL_AUTHORIZATION fallback.
+        """
         agent_role = event.get("agent_role", "")
         tool_name = event.get("tool_name", "")
+
+        # 1) Dynamic authorization from credential claims, if provided.
+        claims = event.get("credential_claims") or {}
+        allowed_tools_claim = claims.get("allowed_tools")
+        if isinstance(allowed_tools_claim, list) and allowed_tools_claim:
+            allowed_tools = list(allowed_tools_claim)
+        else:
+            # 2) Fallback to static role-based authorization.
+            allowed_tools = TOOL_AUTHORIZATION.get(agent_role, [])
         
-        allowed_tools = TOOL_AUTHORIZATION.get(agent_role, [])
-        
-        # Admin can use anything
+        # Admin (via static config or claims) can use anything
         if "*" in allowed_tools:
             return []
         

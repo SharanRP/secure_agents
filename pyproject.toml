@@ -10,6 +10,9 @@ dependencies = [
     "pytest>=8.0.0",
     "pytest-asyncio>=0.23.0",
     "python-dotenv>=1.0.0",
+    "numpy>=2.4.0",
+    "sentence-transformers>=3.0.0",
+    "scikit-learn>=1.5.0",
 ]
 
 [project.optional-dependencies]
@@ -20,6 +23,10 @@ dev = [
 simulator = [
     "crewai>=0.80.0",
     "crewai-tools>=0.14.0",
+]
+behavior-ml = [
+    # Optional heavy deps for LSTM/Transformer sequence modeling
+    "torch>=2.2.0",
 ]
 pqc = [
     # Post-quantum cryptography - optional due to platform constraints

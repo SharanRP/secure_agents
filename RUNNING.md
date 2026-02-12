@@ -57,6 +57,12 @@ Run individual CrewAI simulations using the `--crew` flag:
     uv run python -m arbiter.simulator.runner --crew incident
     ```
 
+*   **Full End-to-End Simulation**:
+    ```bash
+    uv run python -m arbiter.simulator.runner --crew simulation
+    ```
+    
+
 ### 3. Run Deterministic Scenarios
 You can also run the non-LLM, deterministic scenarios:
 

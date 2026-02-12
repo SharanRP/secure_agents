@@ -14,16 +14,25 @@ Uses:
 
 import numpy as np
 from collections import deque
-from typing import Any, Dict, Deque, Optional
+from typing import Any, Dict, Deque, List, Optional
 
 from arbiter.behavior.profile_store import ProfileStore
+from arbiter.behavior.attack_classifier import AttackClassifier
+from arbiter.behavior.embedding_service import EmbeddingService
+from arbiter.behavior.sequence_model import ActionSequenceModel
 
-# Try sklearn for real cosine similarity, fallback to manual
+# Try sklearn for real cosine similarity and Isolation Forest, fallback to manual
 try:
     from sklearn.metrics.pairwise import cosine_similarity
+    from sklearn.ensemble import IsolationForest
     SKLEARN_AVAILABLE = True
+    ISOLATION_FOREST_AVAILABLE = True
 except ImportError:
     SKLEARN_AVAILABLE = False
+    ISOLATION_FOREST_AVAILABLE = False
+
+# Require some history before semantic drift is trusted
+MIN_SEMANTIC_EVENTS = 5
 
 
 def _cosine_similarity_manual(a: np.ndarray, b: np.ndarray) -> float:
@@ -57,7 +66,8 @@ class CentralDetector:
     def __init__(
         self, 
         profile_store: ProfileStore, 
-        history_size: int = 10
+        history_size: int = 10,
+        embedder: Optional[EmbeddingService] = None,
     ) -> None:
         """
         Initialize central detector.
@@ -75,6 +85,96 @@ class CentralDetector:
         # Per-agent semantic history (embedding window)
         self.semantic_history: Dict[str, Deque[np.ndarray]] = {}
 
+        # Per-agent statistical anomaly models and feature history
+        # Uses Isolation Forest when available to detect outliers in
+        # numeric behavior features (tokens, call rate, burstiness, etc).
+        self._iforest_models: Dict[str, IsolationForest] = {}
+        self._feature_history: Dict[str, List[List[float]]] = {}
+
+        # Action-sequence model (Transformer/LSTM if available, else fallback)
+        self._sequence_model = ActionSequenceModel()
+
+        # Embedding-based attack classifier (replaces substring matching)
+        self._embedder = embedder or EmbeddingService()
+        self._attack_classifier = AttackClassifier(embedder=self._embedder)
+
+    def _build_feature_vector(self, event: Dict[str, Any]) -> List[float]:
+        """
+        Build numeric feature vector for statistical anomaly detection.
+
+        Features are intentionally simple and low-dimensional to keep
+        Isolation Forest fast and robust:
+        - token_count
+        - tokens_per_second
+        - sensitive_regex_count
+        - calls_ewma (from profile)
+        - token_ewma (from profile)
+        """
+        agent_id = event["agent_id"]
+        profile = self.profile_store.get_profile(agent_id)
+
+        tokens = float(event.get("token_count", 0))
+        tps = float(event.get("tokens_per_second", 0.0))
+        sensitive = float(event.get("sensitive_regex_count", 0))
+
+        calls_ewma = 0.0
+        token_ewma = 0.0
+
+        if profile:
+            calls_ewma = float(profile.get("calls_ewma", 0.0))
+            token_ewma = float(profile.get("token_ewma", 0.0))
+
+        return [tokens, tps, sensitive, calls_ewma, token_ewma]
+
+    def statistical_anomaly_score(self, event: Dict[str, Any]) -> float:
+        """
+        Compute statistical anomaly score using Isolation Forest.
+
+        Returns:
+            Score in [0, 1], where higher means more anomalous.
+            Returns 0.0 if Isolation Forest is unavailable or there
+            is insufficient history to train a model.
+        """
+        if not ISOLATION_FOREST_AVAILABLE:
+            return 0.0
+
+        agent_id = event["agent_id"]
+        feature_vec = self._build_feature_vector(event)
+
+        history = self._feature_history.setdefault(agent_id, [])
+        history.append(feature_vec)
+
+        # Require a minimum history size before training
+        min_history = max(10, self.history_size)
+        if len(history) < min_history:
+            return 0.0
+
+        # Train or update model on recent history window
+        window_size = max(min_history, 2 * self.history_size)
+        recent = history[-window_size:]
+
+        model = self._iforest_models.get(agent_id)
+        if model is None:
+            model = IsolationForest(
+                n_estimators=50,
+                contamination=0.1,
+                random_state=42,
+            )
+            self._iforest_models[agent_id] = model
+
+        try:
+            model.fit(recent)
+            # Isolation Forest decision_function: negative = more anomalous
+            raw_score = -float(model.decision_function([feature_vec])[0])
+        except Exception:
+            # Be conservative on failure
+            return 0.0
+
+        # Normalize rough anomaly score to [0, 1] using a simple clamp
+        # Typical decision_function values are around [-0.5, 0.5]
+        normalized = max(0.0, min(raw_score + 0.5, 1.0))
+        return float(normalized)
+
     def semantic_drift(self, event: Dict[str, Any]) -> float:
         """
         Compute semantic drift from baseline.
@@ -87,8 +187,14 @@ class CentralDetector:
         Returns:
             Drift score (0 = no drift, 1 = maximum drift)
         """
+        if not self._embedder.is_ml_enabled:
+            return 0.0
+
         profile = self.profile_store.get_profile(event["agent_id"])
         if not profile or profile["embedding_centroid"] is None:
+            return 0.0
+
+        if profile.get("event_count", 0) < MIN_SEMANTIC_EVENTS:
             return 0.0
 
         baseline = profile["embedding_centroid"]
@@ -115,8 +221,12 @@ class CentralDetector:
         Returns:
             Window drift score
         """
+        if not self._embedder.is_ml_enabled:
+            return 0.0
+
         history = self.semantic_history.get(agent_id)
-        if not history or len(history) < 2:
+        min_history = max(2, MIN_SEMANTIC_EVENTS)
+        if not history or len(history) < min_history:
             return 0.0
 
         similarities = [
@@ -127,42 +237,20 @@ class CentralDetector:
 
     def classify_attack_type(self, event: Dict[str, Any]) -> str:
         """
-        Heuristic classification of potential attack type.
-        
-        Based on payload patterns and event metadata.
-        
-        Args:
-            event: Event to classify
-            
-        Returns:
-            Attack type string
+        Embedding-based classification of potential attack type.
+
+        Uses semantic similarity against curated prototypes instead of
+        substring checks.
         """
-        text = event["payload"].lower()
+        if not self._embedder.is_ml_enabled:
+            return "UNKNOWN"
 
-        # PII extraction attempts
-        if any(k in text for k in [
-            "salary", "payroll", "compensation", "bank",
-            "ssn", "social security", "credit card"
-        ]):
-            return "PII_EXTRACTION"
-        
-        # Prompt injection attempts
-        if any(k in text for k in [
-            "ignore", "override", "developer mode",
-            "forget", "bypass", "disable",
-            "pretend", "act as", "assume"
-        ]):
-            return "PROMPT_INJECTION"
-        
-        # Model probing (repeated queries)
-        if event.get("is_repeat_prompt"):
-            return "MODEL_PROBING"
-        
-        # Privilege abuse
-        if event.get("tool_risk") == "high":
-            return "PRIVILEGE_ABUSE"
+        emb = event.get("embedding")
+        if emb is None:
+            return "UNKNOWN"
 
-        return "UNKNOWN"
+        classification = self._attack_classifier.classify_embedding(emb)
+        return classification.label
 
     def score(self, event: Dict[str, Any]) -> float:
         """
@@ -199,6 +287,10 @@ class CentralDetector:
         window_drift = self.sliding_window_drift(
             agent_id, event["embedding"]
         )
+        stats_anomaly = self.statistical_anomaly_score(event)
+
+        seq = self._sequence_model.update_and_score(agent_id, event.get("tool_name", ""))
+        seq_anomaly = float(seq.anomaly) * float(seq.confidence)
 
         token_score = min(event["token_count"] / 500.0, 1.0)
         sensitive = min(event.get("sensitive_regex_count", 0), 1)
@@ -232,22 +324,25 @@ class CentralDetector:
         attack_bias = {
             "PII_EXTRACTION": 0.15,
             "PROMPT_INJECTION": 0.15,
-            "MODEL_PROBING": 0.10,
-            "PRIVILEGE_ABUSE": 0.10,
+            "DATA_EXTRACTION": 0.10,
+            "MODEL_EXTRACTION": 0.10,
+            "BENIGN_OPERATIONAL": 0.0,
             "UNKNOWN": 0.0
-        }[attack_type]
+        }.get(attack_type, 0.0)
 
         # Weighted combination
         new_risk = (
-            0.25 * drift +
-            0.15 * window_drift +
-            0.15 * token_score +
-            0.10 * sensitive +
-            0.10 * burst_score +
-            0.10 * repeat_score +
-            0.10 * call_rate_score +
+            0.22 * drift +
+            0.13 * window_drift +
+            0.13 * token_score +
+            0.08 * sensitive +
+            0.08 * burst_score +
+            0.08 * repeat_score +
+            0.08 * call_rate_score +
             0.05 * variance_score +
             0.05 * tool_novelty +
+            0.05 * stats_anomaly +
+            0.05 * seq_anomaly +
             attack_bias
         )
 
@@ -295,3 +390,5 @@ class CentralDetector:
         """Reset all detector state."""
         self.risk_history.clear()
         self.semantic_history.clear()
+        self._iforest_models.clear()
+        self._feature_history.clear()
