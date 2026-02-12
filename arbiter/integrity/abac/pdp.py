@@ -426,7 +426,8 @@ class PolicyDecisionPoint:
         elif operator == ConditionOperator.REGEX:
             if isinstance(actual, str) and isinstance(expected, str):
                 try:
-                    return bool(re.match(expected, actual))
+                    # Use search to match pattern anywhere in the string (not just from start)
+                    return bool(re.search(expected, actual))
                 except re.error:
                     return False
             return False
