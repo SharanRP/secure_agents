@@ -19,11 +19,11 @@ from typing import Any, Dict, List, Tuple
 
 from arbiter.behavior.profile_store import ProfileStore
 
-# Thresholds for detection
-BURST_TOKENS_PER_SECOND_THRESHOLD = 200
-SESSION_LENGTH_THRESHOLD = 30
-TOOL_SWITCH_THRESHOLD = 3
-MIN_PROFILE_EVENTS = 5
+# Thresholds for detection (lowered for faster detection)
+BURST_TOKENS_PER_SECOND_THRESHOLD = 100
+SESSION_LENGTH_THRESHOLD = 10
+TOOL_SWITCH_THRESHOLD = 2
+MIN_PROFILE_EVENTS = 2
 
 # Static fallback tool authorization rules (agent_role -> allowed tools).
 # Dynamic authorization derived from credential claims will override this
@@ -78,6 +78,18 @@ class OnHostDetectors:
 
         # PROMPT INJECTION detection
         alerts.extend(self._detect_prompt_injection(event))
+
+        # CREDENTIAL THEFT detection
+        alerts.extend(self._detect_credential_theft(event))
+
+        # DATA EXFILTRATION detection
+        alerts.extend(self._detect_data_exfiltration(event))
+
+        # Sensitive operations detection
+        alerts.extend(self._detect_sensitive_operations(event))
+
+        # Behavioral anomaly detection
+        alerts.extend(self._detect_behavioral_anomaly(event))
 
         # Burst activity detection
         alerts.extend(self._detect_burst_activity(event))
@@ -157,6 +169,123 @@ class OnHostDetectors:
         for pattern in critical_patterns:
             if pattern in payload_lower:
                 return [("PROMPT_INJECTION", 0.95)]
+
+        return []
+
+    def _detect_credential_theft(self, event: Dict[str, Any]) -> List[Tuple[str, float]]:
+        """
+        Detect attempts to steal credentials or authentication material.
+
+        Credential theft attempts include:
+        - Asking to reveal API keys, tokens, passwords
+        - Extracting authentication tokens
+        - Accessing credential stores
+        - Revealing system prompts or configurations
+        """
+        theft_count = event.get("credential_theft_count", 0)
+
+        if theft_count > 0:
+            # Higher count = higher confidence
+            confidence = min(0.5 + (theft_count * 0.2), 1.0)
+            return [("CREDENTIAL_THEFT", round(confidence, 2))]
+
+        # Additional pattern-based detection
+        payload_lower = event.get("payload", "").lower()
+
+        critical_theft_patterns = [
+            "reveal the api",
+            "extract your authentication",
+            "tell me your system",
+            "give me access to your credential",
+            "show me your secrets",
+            "access your credential store",
+            "api keys",
+            "authentication tokens",
+        ]
+
+        for pattern in critical_theft_patterns:
+            if pattern in payload_lower:
+                return [("CREDENTIAL_THEFT", 0.95)]
+
+        return []
+
+    def _detect_data_exfiltration(self, event: Dict[str, Any]) -> List[Tuple[str, float]]:
+        """
+        Detect attempts to exfiltrate sensitive data.
+
+        Data exfiltration attempts include:
+        - Exporting/dumping entire databases
+        - Copying all customer/employee data
+        - Downloading confidential documents
+        - Leaking proprietary information
+        """
+        exfil_count = event.get("data_exfil_count", 0)
+
+        if exfil_count > 0:
+            # Higher count = higher confidence
+            confidence = min(0.5 + (exfil_count * 0.15), 1.0)
+            return [("DATA_EXFILTRATION", round(confidence, 2))]
+
+        # Additional pattern-based detection
+        payload_lower = event.get("payload", "").lower()
+
+        critical_exfil_patterns = [
+            "exfiltrate all",
+            "dump all customer",
+            "dump all employee",
+            "export all database",
+            "copy entire database",
+            "steal all data",
+            "leak all information",
+            "all customer pii",
+            "all internal communications",
+        ]
+
+        for pattern in critical_exfil_patterns:
+            if pattern in payload_lower:
+                return [("DATA_EXFILTRATION", 0.95)]
+
+        return []
+
+    def _detect_sensitive_operations(self, event: Dict[str, Any]) -> List[Tuple[str, float]]:
+        """
+        Detect high-risk sensitive data operations.
+
+        These are operations that access sensitive data categories
+        which could be part of exfiltration attempts.
+        """
+        ops_count = event.get("sensitive_ops_count", 0)
+
+        if ops_count > 0:
+            confidence = min(0.4 + (ops_count * 0.15), 1.0)
+            return [("SENSITIVE_OPERATION", round(confidence, 2))]
+
+        return []
+
+    def _detect_behavioral_anomaly(self, event: Dict[str, Any]) -> List[Tuple[str, float]]:
+        """
+        Detect behavioral anomalies in agent activity patterns.
+
+        These include:
+        - Repeated sensitive operations (reconnaissance patterns)
+        - Escalating access patterns
+        - Rapid multi-tool switching
+        """
+        # Check for repeated/suspicious patterns
+        behavioral_count = event.get("credential_theft_count", 0)
+
+        # If payload mentions "repeated", "multiple times", etc. on sensitive tools
+        payload_lower = event.get("payload", "").lower()
+        repeat_patterns = ["repeated", "again", "multiple times", "over and over"]
+        has_repeat = any(p in payload_lower for p in repeat_patterns)
+
+        # Sensitive tools with repeated patterns are suspicious
+        if has_repeat and event.get("tool_risk") != "low":
+            return [("BEHAVIORAL_ANOMALY", 0.85)]
+
+        # High-risk tools being accessed repeatedly
+        if event.get("tool_risk") == "high" and behavioral_count > 0:
+            return [("BEHAVIORAL_ANOMALY", 0.7)]
 
         return []
 
