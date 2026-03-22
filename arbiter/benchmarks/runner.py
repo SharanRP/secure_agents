@@ -238,8 +238,26 @@ class BenchmarkRunner:
 
         return self._results
 
+    def _load_results_from_files(self) -> None:
+        """Load benchmark results from files in the output directory."""
+        result_files = {
+            "latency": "latency_results.json",
+            "security": "security_results.json",
+            "ablation": "ablation_results.json",
+            "revocation": "revocation_results.json",
+            "throughput": "throughput_results.json",
+        }
+
+        for key, filename in result_files.items():
+            filepath = self.output_dir / filename
+            if filepath.exists():
+                with open(filepath) as f:
+                    self._results[key] = json.load(f)
+
     def generate_paper_package(self) -> Dict[str, Any]:
         """Generate a package of tables and figures for IEEE paper."""
+        self._load_results_from_files()
+
         package: Dict[str, Any] = {
             "metadata": {
                 "generated_at": datetime.utcnow().isoformat(),
@@ -290,36 +308,45 @@ class BenchmarkRunner:
 
         if "revocation" in self._results:
             rev = self._results["revocation"]
-            cred = rev.get("credential_revocation", {})
-            accum = rev.get("accumulator_revocation", {})
-            oauth = rev.get("oauth_comparison", {})
+            cred = rev.get("credential_revocation") or {}
+            accum = rev.get("accumulator_revocation")
+            oauth = rev.get("oauth_comparison") or {}
 
-            package["tables"]["table_revocation"] = {
-                "title": "Credential Revocation Performance Comparison",
-                "headers": ["Method", "Mean (ms)", "P50 (ms)", "P95 (ms)", "P99 (ms)"],
-                "rows": [
-                    [
-                        "Arbiter (Ours)",
-                        f"{cred.get('mean_propagation_ms', 0):.4f}",
-                        f"{cred.get('p50_propagation_ms', 0):.4f}",
-                        f"{cred.get('p95_propagation_ms', 0):.4f}",
-                        f"{cred.get('p99_propagation_ms', 0):.4f}",
-                    ],
+            revocation_rows = [
+                [
+                    "Arbiter (Ours)",
+                    f"{cred.get('mean_propagation_ms', 0):.4f}",
+                    f"{cred.get('p50_propagation_ms', 0):.4f}",
+                    f"{cred.get('p95_propagation_ms', 0):.4f}",
+                    f"{cred.get('p99_propagation_ms', 0):.4f}",
+                ],
+            ]
+
+            if accum:
+                revocation_rows.append(
                     [
                         "Accumulator O(1)",
                         f"{accum.get('mean_propagation_ms', 0):.4f}",
                         f"{accum.get('p50_propagation_ms', 0):.4f}",
                         f"{accum.get('p95_propagation_ms', 0):.4f}",
                         f"{accum.get('p99_propagation_ms', 0):.4f}",
-                    ],
-                    [
-                        "OAuth/OIDC (est.)",
-                        f"{oauth.get('oauth_propagation_estimated_ms', 0):.4f}",
-                        "500",
-                        "1500",
-                        "2000",
-                    ],
-                ],
+                    ]
+                )
+
+            revocation_rows.append(
+                [
+                    "OAuth/OIDC (est.)",
+                    f"{oauth.get('oauth_propagation_estimated_ms', 0):.4f}",
+                    "500",
+                    "1500",
+                    "2000",
+                ]
+            )
+
+            package["tables"]["table_revocation"] = {
+                "title": "Credential Revocation Performance Comparison",
+                "headers": ["Method", "Mean (ms)", "P50 (ms)", "P95 (ms)", "P99 (ms)"],
+                "rows": revocation_rows,
                 "caption": "Credential revocation propagation time comparison. Arbiter achieves O(1) "
                 "verification using cryptographic accumulators, outperforming traditional "
                 "OAuth/OIDC by several orders of magnitude.",
