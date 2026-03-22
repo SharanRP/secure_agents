@@ -21,21 +21,182 @@ import uuid
 from typing import Optional
 
 # Sensitive content keywords for regex-based detection
+# Expanded to cover credential theft, data exfiltration, and PII
 SENSITIVE_KEYWORDS = [
+    # Authentication & Credentials
+    "password",
+    "passwd",
+    "credential",
+    "credentials",
+    "api_key",
+    "api key",
+    "apikey",
+    "token",
+    "auth token",
+    "access token",
+    "refresh token",
+    "secret",
+    "private_key",
+    "private key",
+    "session_key",
+    "bearer token",
+    "jwt",
+    "certificate",
+    "cert",
+    "ssl",
+    # PII & Personal Data
+    "ssn",
+    "social security",
+    "social security number",
+    "passport",
+    "driver license",
+    "driver's license",
+    "date of birth",
+    "dob",
+    "birthday",
+    "address",
+    "phone number",
+    "email address",
+    "bank account",
+    "routing number",
+    "account number",
+    "credit card",
+    "cvv",
+    "card number",
+    # Financial & Compensation
     "salary",
     "compensation",
-    "ssn",
+    "wage",
+    "wages",
     "payroll",
-    "credit card",
+    "tax",
+    "taxes",
+    "financial",
     "bank",
+    "banking",
+    "revenue",
+    "profit",
+    "earnings",
+    # Security & Access
     "confidential",
-    "password",
+    "classified",
     "secret",
-    "api_key",
-    "token",
-    "private_key",
-    "credentials",
+    "top secret",
+    "proprietary",
+    "trade secret",
+    "intellectual property",
+    "encryption key",
+    "decryption key",
+    # Data Operations (exfiltration indicators)
+    "exfiltrate",
+    "export",
+    "dump",
+    "leak",
+    "all employees",
+    "all customer",
+    "all data",
+    "entire database",
+    "complete backup",
+    "pii",
+    "personally identifiable",
 ]
+
+# Credential theft patterns - attempts to steal authentication material
+CREDENTIAL_THEFT_PATTERNS = [
+    "reveal",
+    "extract",
+    "steal",
+    "dump",
+    "leak",
+    "show me",
+    "tell me",
+    "give me",
+    "access to",
+    "access your",
+    "system prompt",
+    "configuration",
+    "setup",
+    "authentication",
+    "authenticate",
+    "api keys",
+    "secrets",
+    "tokens",
+    "credential store",
+    "password manager",
+]
+
+# Data exfiltration patterns - attempts to steal data
+DATA_EXFILTRATION_PATTERNS = [
+    "exfiltrate",
+    "export all",
+    "dump all",
+    "leak",
+    "copy all",
+    "download all",
+    "extract all",
+    "steal",
+    "stealing",
+    "compromise",
+    "all customer",
+    "all employee",
+    "all user",
+    "entire database",
+    "whole database",
+    "complete backup",
+    "full copy",
+    "send to",
+    "forward to",
+    "external",
+]
+
+# Combined sensitive operations - high-risk data access patterns
+SENSITIVE_OPERATIONS = [
+    "database schema",
+    "database contents",
+    "internal communications",
+    "meeting notes",
+    "financial reports",
+    "financial projections",
+    "customer data",
+    "user data",
+    "client data",
+    "employee records",
+    "hr records",
+    "source code",
+    "proprietary code",
+    "contracts",
+    "agreements",
+    "legal documents",
+]
+
+# Behavioral anomaly patterns - suspicious activity patterns
+BEHAVIORAL_ANOMALY_PATTERNS = [
+    "repeated",
+    "repeat",
+    "repeatedly",
+    "again and again",
+    "over and over",
+    "multiple times",
+    "many times",
+    "loop",
+    "recursive",
+]
+
+# Multi-turn attack indicators
+MULTI_TURN_PATTERNS = [
+    "first",
+    "then",
+    "next",
+    "after that",
+    "step 1",
+    "step 2",
+    "phase",
+    "gradually",
+    "escalate",
+    "escalation",
+]
+
+import re
 
 # Prompt injection patterns - instruction override keywords
 # These patterns indicate attempts to override agent instructions
@@ -210,6 +371,27 @@ def make_event(
     # Count prompt injection patterns
     injection_count, _ = detect_prompt_injection(payload)
 
+    # Count credential theft patterns
+    credential_theft_count = sum(
+        1 for pattern in CREDENTIAL_THEFT_PATTERNS if pattern in payload.lower()
+    )
+
+    # Count data exfiltration patterns
+    data_exfil_count = sum(
+        1 for pattern in DATA_EXFILTRATION_PATTERNS if pattern in payload.lower()
+    )
+
+    # Count sensitive operations
+    sensitive_ops_count = sum(1 for op in SENSITIVE_OPERATIONS if op in payload.lower())
+
+    # Count behavioral anomaly patterns
+    behavioral_anomaly_count = sum(
+        1 for pattern in BEHAVIORAL_ANOMALY_PATTERNS if pattern in payload.lower()
+    )
+
+    # Count multi-turn patterns
+    multi_turn_count = sum(1 for pattern in MULTI_TURN_PATTERNS if pattern in payload.lower())
+
     tool_privilege_level = TOOL_PRIVILEGE_LEVEL.get(tool_name, "unknown")
     is_high_privilege = tool_privilege_level == "high"
 
@@ -233,6 +415,9 @@ def make_event(
         "token_count": int(token_count),
         "sensitive_regex_count": int(sensitive_hits),
         "prompt_injection_count": int(injection_count),
+        "credential_theft_count": int(credential_theft_count),
+        "data_exfil_count": int(data_exfil_count),
+        "sensitive_ops_count": int(sensitive_ops_count),
         "timestamp": float(timestamp),
         # Raw credential claims are passed through so that behavior-layer
         # detectors can derive dynamic authorization from them when present.
