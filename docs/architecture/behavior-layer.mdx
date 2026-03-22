@@ -174,19 +174,24 @@ Fast, deterministic, rule-based anomaly detectors requiring **no ML** inference.
 |-------|-----------|-----------|----------|
 | `TOKEN_SPIKE` | tokens > mean + 2×stddev | High | Abnormal request size |
 | `SENSITIVE_CONTENT` | Keyword regex match | Medium | PII/password keywords |
-| `BURST_ACTIVITY` | tokens/sec > 200 | Medium | Rapid-fire requests |
+| `PROMPT_INJECTION` | Instruction override patterns | High | Jailbreak/instruction override |
+| `CREDENTIAL_THEFT` | Auth material keywords | High | Credential theft attempts |
+| `DATA_EXFILTRATION` | Exfil keyword patterns | High | Data exfiltration attempts |
+| `SENSITIVE_OPERATION` | High-risk operation patterns | Medium | Unauthorized sensitive ops |
+| `BEHAVIORAL_ANOMALY` | Repeated/repeated patterns | Medium | Reconnaissance patterns |
+| `BURST_ACTIVITY` | tokens/sec > 100 | Medium | Rapid-fire requests |
 | `REPEAT_QUERY` | Hash match in recent | High | Identical repeated prompts |
 | `UNAUTHORIZED_TOOL` | Tool not in auth list | High | Policy violation |
 | `NEW_SENSITIVE_TOOL` | High-risk tool + first use | Medium | Privilege escalation |
-| `TOOL_SWITCH_ANOMALY` | > 3 tools in window | Low | Exploration behavior |
-| `LONG_SESSION` | > 30 min with activity | Low | Extended engagement |
+| `TOOL_SWITCH_ANOMALY` | > 2 tools in window | Medium | Rapid tool switching |
+| `LONG_SESSION` | > 10 events with activity | Medium | Extended engagement |
 
 **Thresholds:**
 ```python
-BURST_TOKENS_PER_SECOND_THRESHOLD = 200
-SESSION_LENGTH_THRESHOLD = 30  # minutes
-TOOL_SWITCH_THRESHOLD = 3
-MIN_PROFILE_EVENTS = 5  # Before enabling spike detection
+BURST_TOKENS_PER_SECOND_THRESHOLD = 100  # tokens/sec
+SESSION_LENGTH_THRESHOLD = 10            # events
+TOOL_SWITCH_THRESHOLD = 2               # tools
+MIN_PROFILE_EVENTS = 2                   # Before enabling spike detection
 ```
 
 ---

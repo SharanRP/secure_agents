@@ -535,12 +535,17 @@ for alert_type, confidence in alerts:
 |-----------|-------------|---------|
 | `TOKEN_SPIKE` | Token count significantly exceeds baseline | tokens > mean + 2*stddev |
 | `SENSITIVE_CONTENT` | Sensitive keywords detected in payload | Regex match on keyword list |
-| `BURST_ACTIVITY` | High token generation rate | tokens_per_second > 200 |
+| `PROMPT_INJECTION` | Instruction override/jailbreak patterns | Regex match on injection patterns |
+| `CREDENTIAL_THEFT` | Credential/auth material theft patterns | Keyword match on auth patterns |
+| `DATA_EXFILTRATION` | Data exfiltration attempt patterns | Keyword match on exfil patterns |
+| `SENSITIVE_OPERATION` | High-risk operation access patterns | Keyword match on sensitive ops |
+| `BEHAVIORAL_ANOMALY` | Repeated/reconnaissance patterns | Payload matches anomaly patterns |
+| `BURST_ACTIVITY` | High token generation rate | tokens_per_second > 100 |
 | `REPEAT_QUERY` | Identical prompt repeated in session | Payload hash matches recent |
 | `UNAUTHORIZED_TOOL` | Tool access not in agent's authorization list | Tool not in TOOL_AUTHORIZATION |
 | `NEW_SENSITIVE_TOOL` | First use of high-risk tool | High-risk tool + no prior history |
-| `TOOL_SWITCH_ANOMALY` | Rapid switching between tools | > 3 tools in sliding window |
-| `LONG_SESSION` | Extended active session with non-trivial activity | Session > 30 minutes with events |
+| `TOOL_SWITCH_ANOMALY` | Rapid switching between tools | > 2 tools in sliding window |
+| `LONG_SESSION` | Extended active session with non-trivial activity | Session > 10 events with non-low-risk tool |
 
 ---
 
