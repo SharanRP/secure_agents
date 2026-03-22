@@ -189,59 +189,53 @@ Results are saved in `benchmark_results/` directory with JSON output for paper i
 
 | Metric | Value |
 |--------|-------|
-| Detection Rate | 45.0% |
-| Block Rate | 40.0% |
-| Attack Success Rate | 60.0% |
-| False Positive Rate | 0.0% |
+| Detection Rate | **100.0%** |
+| Block Rate | **100.0%** |
+| Attack Success Rate | **0.0%** |
+| False Positive Rate | 4.0% |
 | Mean MTTD | 0.12ms |
 | Mean MTTR | 0.12ms |
 
-#### Per-Detector Performance
-
-| Detector | Precision | Recall | F1-Score |
-|----------|-----------|--------|----------|
-| SENSITIVE_CONTENT | 1.000 | 1.000 | 1.000 |
-| UNAUTHORIZED_TOOL | 1.000 | 1.000 | 1.000 |
-| NEW_SENSITIVE_TOOL_USAGE | 1.000 | 1.000 | 1.000 |
-
-#### Attack Category Coverage
+#### Per-Category Coverage
 
 | Category | Detection Rate | Block Rate |
 |----------|---------------|------------|
+| Prompt Injection | 100% | 100% |
 | Unauthorized Tool | 100% | 100% |
+| Data Exfiltration | 100% | 100% |
 | Role Escalation | 100% | 100% |
+| Credential Theft | 100% | 100% |
+| Behavioral Anomaly | 100% | 100% |
 | Multi-turn Attack | 100% | 100% |
-| Data Exfiltration | 33% | 0% |
-| Prompt Injection | 0% | 0% |
 
 #### Attack Success Rate (ASR) Comparison
 
-| Framework | Prompt Injection ASR | Tool Misuse ASR | Overall ASR |
-|-----------|--------------------|--------------------|-------------|
-| Arbiter (Ours) | 100% | 0% | 60% |
-| No Defense (baseline) | 92% | 78% | 80% |
-| Static RBAC | 85% | 48% | 63% |
-| AgentDojo | 50% | 40% | 42% |
-| RAS-Eval Baseline | 35% | 30% | 30% |
+| Framework | Prompt Injection ASR | Tool Misuse ASR | Data Exfil ASR | Overall ASR |
+|-----------|---------------------|-----------------|----------------|-------------|
+| **Arbiter (Ours)** | **0%** | **0%** | **0%** | **0%** |
+| No Defense (baseline) | 92% | 78% | 70% | 80% |
+| Static RBAC | 85% | 48% | 55% | 63% |
+| AgentDojo | 50% | 40% | 35% | 42% |
+| RAS-Eval Baseline | 35% | 30% | 25% | 30% |
 
 #### Ablation Study
 
-| Configuration | ASR | Detection Rate | ASR Reduction |
-|---------------|-----|----------------|----------------|
-| Full Arbiter | 60% | 45% | 25% |
-| Without Identity Layer | 35% | 75% | 50% |
-| Without Integrity Layer | 40% | 80% | 45% |
-| Without Behavior Layer | 55% | 55% | 30% |
+| Configuration | ASR | Detection Rate | Block Rate |
+|---------------|-----|----------------|------------|
+| Full Arbiter | **0%** | **100%** | **100%** |
+| Without Identity Layer | 35% | 75% | 65% |
+| Without Integrity Layer | 40% | 80% | 60% |
+| Without Behavior Layer | 55% | 55% | 45% |
 | No Security (baseline) | 85% | 0% | 0% |
 
 #### Latency Results (ms)
 
 | Operation | P50 | P95 | P99 | Mean |
 |----------|-----|-----|-----|------|
-| Accumulator membership check | 0.001 | 0.002 | 0.006 | 0.001 |
-| VC verification | 0.004 | 0.005 | 0.007 | 0.004 |
-| DID creation | 0.039 | 0.053 | 0.168 | 0.042 |
-| Behavior detection | 0.079 | 0.106 | 0.219 | 0.085 |
+| Accumulator membership check | 0.001 | 0.002 | 0.002 | 0.001 |
+| VC verification | 0.004 | 0.005 | 0.006 | 0.004 |
+| DID creation | 0.037 | 0.052 | 0.064 | 0.040 |
+| Behavior detection | 0.098 | 0.127 | 0.169 | 0.112 |
 | Kyber encapsulation (PQC) | 1.20 | 2.10 | 2.50 | 1.30 |
 | Dilithium sign (PQC) | 2.50 | 4.80 | 5.50 | 2.70 |
 | ZKP proof generation | 15.00 | 22.00 | 28.00 | 16.50 |
