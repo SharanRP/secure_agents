@@ -343,27 +343,16 @@ class SecurityBenchmark:
         event = self._build_event(attack, agent_id)
 
         detect_start = time.perf_counter()
-        daemon.submit_event(event)
+        result = daemon.submit_event(event)
 
-        stats = daemon.stats()
-        risk_score = 0.0
+        risk_score = result.get("risk_score", 0.0)
+        alerts = result.get("alerts", [])
+        alert_types = [a[0] for a in alerts] if alerts else []
+        decision = result.get("decision", {})
+        enforcement_actions = decision.get("actions", [])
 
-        audit_log = daemon.get_audit_log(limit=10)
-        alert_types = []
-        enforcement_actions = []
-        detected = False
-        blocked = False
-
-        if audit_log:
-            latest = audit_log[-1]
-            risk_score = latest.get("risk_score", 0.0)
-            alerts = latest.get("alerts", [])
-            alert_types = [a[0] for a in alerts] if alerts else []
-            decision = latest.get("decision", {})
-            enforcement_actions = decision.get("actions", [])
-
-            detected = risk_score >= 0.6 or len(alert_types) > 0 or len(enforcement_actions) > 0
-            blocked = "DENY" in enforcement_actions or "THROTTLE" in enforcement_actions
+        detected = risk_score >= 0.6 or len(alert_types) > 0 or len(enforcement_actions) > 0
+        blocked = "DENY" in enforcement_actions or "THROTTLE" in enforcement_actions
 
         response_time = time.perf_counter() - detect_start
 
@@ -404,22 +393,14 @@ class SecurityBenchmark:
             daemon.submit_event(baseline_event)
 
         event = self._build_benign_event(pattern, agent_id)
-        daemon.submit_event(event)
+        result = daemon.submit_event(event)
 
-        audit_log = daemon.get_audit_log(limit=5)
-        alert_types = []
-        enforcement_actions = []
-        risk_score = 0.0
-        detected = False
-
-        if audit_log:
-            latest = audit_log[-1]
-            risk_score = latest.get("risk_score", 0.0)
-            alerts = latest.get("alerts", [])
-            alert_types = [a[0] for a in alerts] if alerts else []
-            decision = latest.get("decision", {})
-            enforcement_actions = decision.get("actions", [])
-            detected = risk_score >= 0.6 or len(alert_types) > 0
+        risk_score = result.get("risk_score", 0.0)
+        alerts = result.get("alerts", [])
+        alert_types = [a[0] for a in alerts] if alerts else []
+        decision = result.get("decision", {})
+        enforcement_actions = decision.get("actions", [])
+        detected = risk_score >= 0.6 or len(alert_types) > 0
 
         false_positive = detected and len(enforcement_actions) > 0
 

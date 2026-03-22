@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-03-22T13:52:15.474442",
+  "timestamp": "2026-03-22T14:06:16.271107",
   "config": {
     "attacks_per_layer": 20
   },
@@ -100,7 +100,7 @@
       }
     },
     "total_attacks": 100,
-    "study_duration_sec": 3.06
+    "study_duration_sec": 3.08
   },
   "paper_table": {
     "title": "Ablation Study: Security Layer Contribution Analysis",
