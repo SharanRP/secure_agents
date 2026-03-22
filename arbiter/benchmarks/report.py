@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import csv
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, TextIO
 
@@ -62,7 +62,7 @@ class BenchmarkReport:
             writer.writerow(
                 [
                     "Arbiter Benchmark Results",
-                    datetime.utcnow().isoformat(),
+                    datetime.now(timezone.utc).isoformat(),
                 ]
             )
             writer.writerow([])
@@ -118,7 +118,7 @@ class BenchmarkReport:
 
         with open(output_path, "w") as f:
             f.write("% Arbiter Benchmark Results\n")
-            f.write(f"% Generated: {datetime.utcnow().isoformat()}\n\n")
+            f.write(f"% Generated: {datetime.now(timezone.utc).isoformat()}\n\n")
             f.write("\\usepackage{booktabs}\n")
             f.write("\\usepackage{graphicx}\n")
             f.write("\\usepackage{amsmath}\n")

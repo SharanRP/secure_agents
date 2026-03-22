@@ -23,7 +23,7 @@ import statistics
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from arbiter.behavior import (
@@ -799,7 +799,7 @@ def run_security_benchmark(
     bench.print_report()
 
     report = {
-        "timestamp": datetime.utcnow().isoformat(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
         "benchmark_config": {
             "num_attacks_per_category": num_attacks_per_category,
             "num_benign": num_benign,

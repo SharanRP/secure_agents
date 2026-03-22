@@ -23,7 +23,7 @@ import json
 import statistics
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
@@ -462,7 +462,7 @@ def run_ablation_study(
     result = bench.run_full_ablation(num_attacks_per_layer=num_attacks_per_layer)
 
     report = {
-        "timestamp": datetime.utcnow().isoformat(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
         "num_attacks_per_layer": num_attacks_per_layer,
         "ablation_results": result.to_dict(),
         "paper_table": bench.generate_paper_table(result),

@@ -21,7 +21,7 @@ import json
 import statistics
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 import platform
 import os
@@ -658,7 +658,7 @@ def run_latency_report(
         print()
 
     report = {
-        "timestamp": datetime.utcnow().isoformat(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
         "system_info": sys_info,
         "iterations": iterations,
         "results": {k: v.to_dict() for k, v in results.items()},
@@ -706,7 +706,7 @@ def run_throughput_report(
         )
 
     report = {
-        "timestamp": datetime.utcnow().isoformat(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
         "events_per_agent": events_per_agent,
         "results": [r.to_dict() for r in results.values()],
     }

@@ -15,7 +15,7 @@ Actions available:
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
 @dataclass
@@ -76,7 +76,7 @@ class PolicyEngine:
     def decide(
         self,
         event: Dict[str, Any],
-        alerts: List,
+        alerts: List[Tuple[str, float]],
         risk_score: float,
         watchdog: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:

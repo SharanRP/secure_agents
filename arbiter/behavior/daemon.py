@@ -21,7 +21,7 @@ import logging
 import threading
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from queue import Queue, Empty
 from typing import Any, Callable, Dict, List, Optional
 
@@ -75,7 +75,7 @@ class RevocationRecord:
     risk_score: float
     attack_type: str
     actions_taken: List[str]
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize for logging/storage."""

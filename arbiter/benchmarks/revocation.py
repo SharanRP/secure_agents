@@ -18,7 +18,7 @@ import json
 import statistics
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from arbiter.simulator.tools import (
@@ -353,7 +353,7 @@ class RevocationBenchmark:
         print(f"  OAuth types:            {oauth_comparison.oauth_type}")
 
         report = {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "iterations": iterations,
             "credential_revocation": scenario_summary.to_dict(),
             "accumulator_revocation": accumulator_summary.to_dict()

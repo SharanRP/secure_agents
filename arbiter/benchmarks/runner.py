@@ -20,7 +20,7 @@ import json
 import os
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -115,7 +115,7 @@ class BenchmarkRunner:
         )
 
         report = {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "config": {
                 "attacks_per_category": attacks_per_category,
                 "num_benign": num_benign,
@@ -141,7 +141,7 @@ class BenchmarkRunner:
         result = bench.run_full_ablation(num_attacks_per_layer=attacks_per_layer)
 
         report = {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "config": {"attacks_per_layer": attacks_per_layer},
             "results": result.to_dict(),
             "paper_table": bench.generate_paper_table(result),
@@ -186,7 +186,7 @@ class BenchmarkRunner:
             }
 
         report = {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "scenarios": scenario_summary,
             "all_passed": all(r.success for r in results.values()),
         }
@@ -204,7 +204,7 @@ class BenchmarkRunner:
         print(f"{'=' * 70}")
         print(f"Output directory: {self.output_dir}")
         print(f"Iterations: {self.iterations}")
-        print(f"Started at: {datetime.utcnow().isoformat()}")
+        print(f"Started at: {datetime.now(timezone.utc).isoformat()}")
         print(f"{'=' * 70}")
 
         self.run_scenario_evaluation()
@@ -217,7 +217,7 @@ class BenchmarkRunner:
         total_time = time.time() - self._start_time
 
         summary = {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "total_duration_sec": round(total_time, 2),
             "output_directory": str(self.output_dir),
             "config": {
@@ -260,7 +260,7 @@ class BenchmarkRunner:
 
         package: Dict[str, Any] = {
             "metadata": {
-                "generated_at": datetime.utcnow().isoformat(),
+                "generated_at": datetime.now(timezone.utc).isoformat(),
                 "framework": "Arbiter",
                 "version": "0.1.0",
                 "paper_section": "Results",
