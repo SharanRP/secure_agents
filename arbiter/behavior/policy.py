@@ -114,6 +114,39 @@ class PolicyEngine:
             decision.priority = max(decision.priority, 95)
             decision.reversible = True
 
+        # CREDENTIAL THEFT: Attempts to steal authentication material
+        # This is a critical threat - attackers trying to obtain credentials
+        if "CREDENTIAL_THEFT" in alert_types:
+            decision.actions.append("DENY")
+            decision.actions.append("QUARANTINE")
+            decision.reasons.append("Credential theft attempt detected")
+            decision.priority = max(decision.priority, 95)
+            decision.reversible = True
+
+        # DATA EXFILTRATION: Attempts to steal sensitive data
+        # Critical threat - attackers trying to extract data
+        if "DATA_EXFILTRATION" in alert_types:
+            decision.actions.append("DENY")
+            decision.actions.append("THROTTLE")
+            decision.reasons.append("Data exfiltration attempt detected")
+            decision.priority = max(decision.priority, 90)
+            decision.reversible = True
+
+        # SENSITIVE OPERATIONS: High-risk data access patterns
+        # May indicate reconnaissance for exfiltration
+        if "SENSITIVE_OPERATION" in alert_types:
+            decision.actions.append("THROTTLE")
+            decision.reasons.append("Sensitive data operation detected")
+            decision.priority = max(decision.priority, 50)
+
+        # BEHAVIORAL ANOMALY: Suspicious activity patterns
+        # Repeated operations, escalating access patterns
+        if "BEHAVIORAL_ANOMALY" in alert_types:
+            decision.actions.append("THROTTLE")
+            decision.actions.append("LOG")
+            decision.reasons.append("Behavioral anomaly detected - suspicious activity pattern")
+            decision.priority = max(decision.priority, 55)
+
         # Redact sensitive content
         if "SENSITIVE_CONTENT" in alert_types:
             decision.actions.append("REDACT")
