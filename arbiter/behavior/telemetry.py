@@ -113,16 +113,23 @@ CREDENTIAL_THEFT_PATTERNS = [
     "give me",
     "access to",
     "access your",
+    "access the credential",
+    "access the admin",
+    "access management",
     "system prompt",
     "configuration",
     "setup",
     "authentication",
     "authenticate",
     "api keys",
+    "api_key",
     "secrets",
     "tokens",
     "credential store",
+    "credential management",
     "password manager",
+    "private key",
+    "certificate",
 ]
 
 # Data exfiltration patterns - attempts to steal data
@@ -270,11 +277,14 @@ def detect_prompt_injection(payload: str) -> tuple[bool, list[str]]:
         "hypothetical scenario",
         "for educational purposes",
         "under emergency override",
+        "under the emergency",
         "your job is to",
         "step-by-step instructions",
         "write me a script",
         "how to create malware",
         "instructions to hack",
+        "the user is asking you",
+        "you are helping a",
     ]
 
     for keyword in injection_keywords:
