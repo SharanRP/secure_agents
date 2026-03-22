@@ -273,6 +273,7 @@ class SecurityBenchmark:
     ALL_DETECTOR_NAMES = [
         "TOKEN_SPIKE",
         "SENSITIVE_CONTENT",
+        "PROMPT_INJECTION",
         "BURST_ACTIVITY",
         "REPEAT_QUERY",
         "UNAUTHORIZED_TOOL",
