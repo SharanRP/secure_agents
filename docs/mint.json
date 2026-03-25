@@ -102,6 +102,12 @@
       ]
     },
     {
+      "group": "Research Paper",
+      "pages": [
+        "research/methodology"
+      ]
+    },
+    {
       "group": "API Reference",
       "pages": [
         "api-reference/identity",
