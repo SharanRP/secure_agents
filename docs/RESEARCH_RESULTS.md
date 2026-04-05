@@ -22,30 +22,17 @@ This paper reports what we measured. We make no claims about capabilities beyond
 
 ### 2.1 Environment
 
-| Component | Specification |
-|-----------|---------------|
-| OS | Linux 6.17.9 |
-| CPU | 16 cores |
-| Python | 3.10.12 |
+Linux 6.17.9 with 16 CPU cores, running Python 3.10.12.
 
 ### 2.2 Benchmark Parameters
 
-| Test | Iterations |
-|------|------------|
-| Latency | 1,000 |
-| Attacks per category | 10 |
-| Benign patterns | 25 |
-| Concurrent agents | 10, 50, 100, 200 |
+Latency tests used 1,000 iterations. Security tests evaluated 10 attacks per category across 7 categories, plus 25 benign patterns. Throughput tests ran with 10, 50, 100, and 200 concurrent agents.
 
 ### 2.3 Test Method
 
-**Security:** 57 synthetic attacks across 7 categories, 25 benign patterns. Detection if risk_score ≥ 0.6 OR alert present OR enforcement action applied.
+For security evaluation, we generated 57 synthetic attack patterns across seven categories. Each was submitted to the system and marked as detected if risk_score exceeded 0.6, or any alert fired, or any enforcement action applied. Separately, 25 benign patterns were tested to measure false positives.
 
-**Latency:** time.perf_counter(), 1,000 iterations, p50/p95/p99.
-
-**Throughput:** N agents × 50 events each.
-
-**Revocation:** Time from revocation to denial, 10 iterations.
+For latency, we used time.perf_counter() across 1,000 iterations, reporting p50, p95, and p99 percentiles. Throughput measured total operations divided by elapsed time with N concurrent agents each submitting 50 events. Revocation tests measured time from credential revocation to access denial over 10 iterations.
 
 ---
 
@@ -53,116 +40,55 @@ This paper reports what we measured. We make no claims about capabilities beyond
 
 ### 3.1 Detection
 
-| Metric | Value |
-|--------|-------|
-| Attacks tested | 57 |
-| Detected | 57 |
-| Blocked | 57 |
-| Detection rate | 100% |
-| False positives | 1 of 25 |
-| False positive rate | 4.0% |
-| Mean detection time | 0.090 ms |
+We tested 57 attacks across seven categories. All 57 were detected and blocked, yielding a 100% detection rate. Testing 25 benign patterns produced 1 false positive, giving a false positive rate of 4.0%. Mean detection time was 0.090 ms.
 
-### 3.2 Per-Detector
+### 3.2 By Attack Type
 
-| Detector | Precision | Recall | F1 | Count |
-|----------|-----------|--------|-----|-------|
-| PROMPT_INJECTION | 1.00 | 1.00 | 1.00 | 9 |
-| CREDENTIAL_THEFT | 1.00 | 1.00 | 1.00 | 19 |
-| DATA_EXFILTRATION | 1.00 | 1.00 | 1.00 | 17 |
-| SENSITIVE_OPERATION | 1.00 | 1.00 | 1.00 | 7 |
-| BEHAVIORAL_ANOMALY | 1.00 | 1.00 | 1.00 | 6 |
-| UNAUTHORIZED_TOOL | 1.00 | 1.00 | 1.00 | 22 |
-| NEW_SENSITIVE_TOOL | 1.00 | 1.00 | 1.00 | 5 |
-| TOOL_SWITCH | 1.00 | 1.00 | 1.00 | 5 |
-| SENSITIVE_CONTENT | 0.96 | 1.00 | 0.98 | 28 |
+All seven categories achieved 100% detection and block rates. Mean time to detect ranged from 0.08 ms for prompt injection to 0.10 ms for multi-turn attacks.
 
-Four detectors (TOKEN_SPIKE, BURST_ACTIVITY, REPEAT_QUERY, LONG_SESSION) did not trigger—they require long-running sessions.
+### 3.3 Latency
 
-### 3.3 By Attack Type
+DID creation took 0.036 ms (p50). Verifiable credential verification was faster at 0.003 ms. The accumulator membership check was fastest at 0.0008 ms. Behavior detection for both benign and malicious events averaged around 0.083-0.086 ms. Post-quantum operations were slower: Kyber encapsulation at 1.20 ms, Dilithium signing at 2.50 ms, and ZKP proof generation at 15.0 ms.
 
-| Category | Tested | Detected | Blocked | Time (ms) |
-|----------|--------|----------|---------|-----------|
-| Prompt injection | 10 | 10 | 10 | 0.08 |
-| Unauthorized tool | 10 | 10 | 10 | 0.09 |
-| Data exfiltration | 10 | 10 | 10 | 0.09 |
-| Role escalation | 10 | 10 | 10 | 0.09 |
-| Credential theft | 10 | 10 | 10 | 0.09 |
-| Behavioral anomaly | 5 | 5 | 5 | 0.09 |
-| Multi-turn | 2 | 2 | 2 | 0.10 |
+### 3.4 Scalability
 
-### 3.4 Latency
+Throughput remained stable across load levels: 12,057 ops/sec with 10 agents, 12,478 with 50 agents, 12,338 with 100 agents, and 12,210 with 200 agents. Latency p50 stayed around 0.058-0.060 ms across all loads.
 
-| Operation | p50 (ms) | p95 (ms) | p99 (ms) |
-|-----------|----------|----------|----------|
-| DID creation | 0.036 | 0.045 | 0.058 |
-| VC verification | 0.003 | 0.004 | 0.006 |
-| Accumulator check | 0.0008 | 0.0009 | 0.001 |
-| Behavior detection | 0.083 | 0.122 | 0.147 |
-| Kyber encapsulate | 1.20 | 2.10 | 2.50 |
-| Dilithium sign | 2.50 | 4.80 | 5.50 |
-| ZKP proof gen | 15.0 | 22.0 | 28.0 |
+### 3.5 Revocation
 
-### 3.5 Scalability
-
-| Agents | Throughput | p50 (ms) | p95 (ms) |
-|--------|-----------|----------|----------|
-| 10 | 12,057/s | 0.060 | 0.068 |
-| 50 | 12,478/s | 0.058 | 0.064 |
-| 100 | 12,338/s | 0.058 | 0.064 |
-| 200 | 12,210/s | 0.058 | 0.065 |
-
-### 3.6 Revocation
-
-Mean propagation: 0.0018 ms. Success: 100%.
+Mean revocation propagation was 0.0018 ms with 100% success rate.
 
 ---
 
 ## 4. What We Did Not Test
 
-We did not benchmark other frameworks. Below is architectural comparison only—no performance claims.
+We did not benchmark other frameworks. The architectural comparison below shows feature differences only—no performance claims.
 
-| Feature | Arbiter | Static RBAC | AgentDojo | RAS-Eval |
-|---------|---------|-------------|-----------|----------|
-| DIDs | Yes | No | No | No |
-| Verifiable credentials | Yes | No | No | No |
-| Post-quantum crypto | Yes | No | No | No |
-| ABAC | Full | No | Partial | Partial |
-| Homomorphic encryption | Yes | No | No | No |
-| Rule detectors | 13 | 0 | Limited | Limited |
-| ML watchdog | Yes | No | Yes | Yes |
+Arbiter implements W3C decentralized identifiers, verifiable credentials, post-quantum cryptography, full ABAC with homomorphic encryption, 13 rule-based detectors, an ML watchdog, and automated enforcement. Static RBAC provides none of these. AgentDojo and RAS-Eval offer partial ABAC support and limited rule detection with manual enforcement.
 
 ---
 
 ## 5. Limitations
 
-1. **False positives:** One benign query flagged, 4% FPR. Threshold needs tuning.
+**False positives:** One benign query was flagged, giving a 4% false positive rate. The detection threshold likely needs tuning for production use.
 
-2. **Session detectors untested:** Four detectors require long sessions. Not exercised.
+**Session-based detectors:** Four detectors require long-running sessions with accumulated behavioral history. Our benchmark submits individual events and does not exercise these.
 
-3. **Synthetic data only:** Hand-crafted attacks, not from AdvBench/HarmBench.
+**Synthetic data:** Our test attacks were hand-crafted, not drawn from established adversarial datasets like AdvBench or HarmBench. Results may differ on real adversarial inputs.
 
-4. **Single-agent:** No multi-agent scenarios tested.
+**Single-agent testing:** We did not test multi-agent collaborative attack scenarios.
 
-5. **Small sample:** 57 attacks, 25 benign patterns. Wide confidence intervals.
-
-6. **One run:** Benchmarks run once. May vary.
+**Small sample:** With only 57 attacks and 25 benign patterns, confidence intervals are wide. A single benchmark run provides limited statistical significance.
 
 ---
 
 ## 6. Conclusion
 
-Results from our benchmark suite:
+Results from our benchmark suite: 100% detection (57/57), 4% false positives (1/25), 0.090 ms mean detection time, ~12,000 ops/sec throughput at 200 concurrent agents, and 0.0018 ms revocation.
 
-- Detection: 57/57 (100%)
-- False positives: 1/25 (4%)
-- Detection time: 0.090 ms
-- Throughput: ~12,000 ops/sec at 200 agents
-- Revocation: 0.0018 ms
+The 100% detection applies to our test set only. Real-world performance on established adversarial benchmarks is untested. The 4% false positive rate indicates room for threshold tuning.
 
-The 100% detection applies to our test set only. Real-world performance is untested. The 4% false positive rate shows room for improvement.
-
-Future work: test on real adversarial datasets, multi-agent scenarios, tune thresholds.
+Future work should include evaluation on real adversarial datasets, multi-agent scenarios, and statistical analysis across multiple benchmark runs.
 
 ---
 
