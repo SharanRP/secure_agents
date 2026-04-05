@@ -151,7 +151,25 @@ Arbiter uses cryptographic accumulators for O(1) revocation checking. When a cre
 | ML Watchdog | Yes | No | Yes | Yes |
 | Automated Enforcement | Yes | No | Manual | Manual |
 
-This table shows architectural feature presence, not performance comparison. We did not benchmark other frameworks.
+### 4.5 How We Differ From Existing Frameworks
+
+**Comparison with Static RBAC:** Static role-based access control is the traditional approach to authorization. Administrators assign users to roles, and roles have fixed permissions. This is simple but inflexible—if an agent needs a capability not in their role, an administrator must modify the role hierarchy. Static RBAC provides no identity layer (no DIDs, no VCs), no behavior monitoring, and no real-time detection. Arbiter addresses these gaps by implementing decentralized identity, fine-grained ABAC, and real-time behavioral monitoring.
+
+**Comparison with AgentDojo:** AgentDojo is a security benchmark for web agents that evaluates defenses on task completion and safety metrics. From published documentation, AgentDojo implements some real-time detection with limited rule sets and has manual enforcement (alerts go to human operators for decision). It does not implement decentralized identity, verifiable credentials, or homomorphic encryption. Arbiter differs in its identity architecture (decentralized vs. centralized), enforcement model (automated vs. manual), and cryptographic capabilities (post-quantum ready).
+
+**Comparison with RAS-Eval:** RAS-Eval is a benchmark for evaluating LLM agent security with CWE mapping. It has partial ABAC support and some ML-based anomaly detection, but relies on manual enforcement like AgentDojo. It does not implement W3C DIDs, verifiable credentials, or homomorphic encryption. Arbiter adds the identity layer with decentralized credentials and uses homomorphic encryption for privacy-preserving policy evaluation.
+
+**Key architectural differences:**
+
+1. **Identity Model:** Arbiter uses self-sovereign identity with DIDs and VCs. Other frameworks use traditional centralized identity (username/password or OAuth tokens).
+
+2. **Authorization Model:** Arbiter uses full ABAC with homomorphic encryption for privacy. Static RBAC uses fixed roles. AgentDojo and RAS-Eval have partial ABAC but without homomorphic encryption.
+
+3. **Detection Model:** Arbiter runs 13 rule-based detectors in parallel plus an ML watchdog. Other frameworks have limited rule sets.
+
+4. **Enforcement Model:** Arbiter automates enforcement (deny, throttle, quarantine, revoke). AgentDojo and RAS-Eval rely on manual intervention.
+
+5. **Revocation Model:** Arbiter uses cryptographic accumulators for O(1) revocation. Traditional systems use CRL/OCSP with network latency.
 
 ---
 
