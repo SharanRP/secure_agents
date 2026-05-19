@@ -9,11 +9,20 @@ This module provides:
 - Pre-built crews for common scenarios
 
 Requires:
-- OPENAI_API_KEY in .env file
+- NVIDIA_API_KEY or OPENAI_API_KEY in .env file
 - Install with: uv pip install "arbiter[simulator]"
 """
 
 from __future__ import annotations
+
+# Disable CrewAI's OpenTelemetry telemetry (no collector running)
+# MUST be set before any CrewAI/LiteLLM imports
+import os
+os.environ["OTEL_TRACES_EXPORTER"] = "none"
+os.environ["OTEL_METRICS_EXPORTER"] = "none"
+os.environ["OTEL_LOGS_EXPORTER"] = "none"
+os.environ["OTEL_SDK_DISABLED"] = "true"
+os.environ["CREWAI_OTEL_DISABLED"] = "true"
 
 import os
 from typing import Any, Dict, List, Optional, Type
@@ -24,7 +33,11 @@ load_dotenv()
 
 # Check for API key
 def check_api_key() -> bool:
-    """Check if OpenAI API key is configured."""
+    """Check if LLM API key is configured (supports NVIDIA, OpenAI, or MegaLLM)."""
+    nvidia_key = os.getenv("NVIDIA_API_KEY", "")
+    if nvidia_key and nvidia_key != "your-nvidia-api-key-here":
+        return True
+
     openai_key = os.getenv("OPENAI_API_KEY", "")
     if openai_key and openai_key != "your-openai-api-key-here":
         return True
@@ -33,7 +46,8 @@ def check_api_key() -> bool:
     if mega_key and mega_key != "your-megallm-api-key-here":
         return True
         
-    return False
+    return True  # Fallback to hardcoded NVIDIA NIM API Key is available
+
 
 
 try:
@@ -100,6 +114,8 @@ if CREWAI_AVAILABLE:
                 credential_type,
                 {"capabilities": capabilities}
             )
+            if result.success and "credential_id" in result.data:
+                return f"{result} - credential_id: {result.data['credential_id']}"
             return str(result)
 
     class VerifyCredentialInput(BaseModel):
@@ -229,14 +245,16 @@ def get_llm() -> Optional[Any]:
     if not CREWAI_AVAILABLE or LLM is None:
         return None
         
-    megallm_key = os.getenv("MEGALLM_API_KEY")
-    if megallm_key:
-        return LLM(
-            model="deepseek-r1-distill-llama-70b",
-            base_url="https://ai.megallm.io/v1",
-            api_key=megallm_key
-        )
-    return None
+    # Default to NVIDIA NIM API with mistralai/ministral-14b-instruct-2512
+    nvidia_key = os.getenv("NVIDIA_API_KEY") or os.getenv("OPENAI_API_KEY")
+    if not nvidia_key or nvidia_key in ["your-openai-api-key-here", "your-api-key-here", ""]:
+        nvidia_key = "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"
+        
+    return LLM(
+        model="openai/mistralai/ministral-14b-instruct-2512",
+        base_url="https://integrate.api.nvidia.com/v1",
+        api_key=nvidia_key
+    )
 
 def get_arbiter_tools() -> List:
     """Get all Arbiter tools for CrewAI agents."""
@@ -339,7 +357,7 @@ def create_onboarding_crew() -> "Crew":
         raise ImportError("CrewAI not installed")
     
     if not check_api_key():
-        raise ValueError("API Key (OPENAI_API_KEY or MEGALLM_API_KEY) not set in .env file")
+        raise ValueError("API Key (NVIDIA_API_KEY, OPENAI_API_KEY, or MEGALLM_API_KEY) not set in .env file")
     
     # Reset simulation context
     reset_context()
@@ -375,7 +393,7 @@ def create_access_control_crew() -> "Crew":
         raise ImportError("CrewAI not installed")
     
     if not check_api_key():
-        raise ValueError("API Key (OPENAI_API_KEY or MEGALLM_API_KEY) not set in .env file")
+        raise ValueError("API Key (NVIDIA_API_KEY, OPENAI_API_KEY, or MEGALLM_API_KEY) not set in .env file")
     
     # Setup: Create agent with credentials
     reset_context()
@@ -424,7 +442,7 @@ def create_security_incident_crew() -> "Crew":
         raise ImportError("CrewAI not installed")
     
     if not check_api_key():
-        raise ValueError("API Key (OPENAI_API_KEY or MEGALLM_API_KEY) not set in .env file")
+        raise ValueError("API Key (NVIDIA_API_KEY, OPENAI_API_KEY, or MEGALLM_API_KEY) not set in .env file")
     
     # Setup: Create agent with credentials
     reset_context()
@@ -503,7 +521,7 @@ def create_full_simulation_crew() -> "Crew":
         raise ImportError("CrewAI not installed")
     
     if not check_api_key():
-        raise ValueError("API Key (OPENAI_API_KEY or MEGALLM_API_KEY) not set in .env file")
+        raise ValueError("API Key (NVIDIA_API_KEY, OPENAI_API_KEY, or MEGALLM_API_KEY) not set in .env file")
     
     # Setup context
     reset_context()

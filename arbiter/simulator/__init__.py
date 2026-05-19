@@ -17,6 +17,14 @@ Usage:
     python -m arbiter.simulator.runner --scenario onboarding
 """
 
+# Disable CrewAI's OpenTelemetry telemetry (no collector running)
+# MUST be set before CrewAI/LiteLLM imports initialize OTEL providers
+import os
+os.environ["OTEL_TRACES_EXPORTER"] = "none"
+os.environ["OTEL_METRICS_EXPORTER"] = "none"
+os.environ["OTEL_LOGS_EXPORTER"] = "none"
+os.environ["OTEL_SDK_DISABLED"] = "true"
+
 from arbiter.simulator.tools import (
     ToolResult,
     SimulationContext,

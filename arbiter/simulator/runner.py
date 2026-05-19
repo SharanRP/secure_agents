@@ -11,6 +11,15 @@ Usage:
 
 from __future__ import annotations
 
+# Disable CrewAI's OpenTelemetry telemetry (no collector running)
+# MUST be set before any CrewAI/LiteLLM imports
+import os
+os.environ["OTEL_TRACES_EXPORTER"] = "none"
+os.environ["OTEL_METRICS_EXPORTER"] = "none"
+os.environ["OTEL_LOGS_EXPORTER"] = "none"
+os.environ["OTEL_SDK_DISABLED"] = "true"
+os.environ["CREWAI_OTEL_DISABLED"] = "true"
+
 import argparse
 import json
 import sys
@@ -193,7 +202,7 @@ Examples:
                 if check_api_key():
                     print("\n[OK] CrewAI installed, API key configured")
                 else:
-                    print("\n[!] CrewAI installed but API Key (OPENAI_API_KEY or MEGALLM_API_KEY) not set in .env")
+                    print("\n[!] CrewAI installed but API Key (NVIDIA_API_KEY, OPENAI_API_KEY, or MEGALLM_API_KEY) not set in .env")
             else:
                 print("\n[!] CrewAI not installed. Run: uv pip install 'arbiter[simulator]'")
         return 0
@@ -213,7 +222,7 @@ Examples:
             return 1
         
         if not check_api_key():
-            print("Error: API Key (OPENAI_API_KEY or MEGALLM_API_KEY) not set in .env file", file=sys.stderr)
+            print("Error: API Key (NVIDIA_API_KEY, OPENAI_API_KEY, or MEGALLM_API_KEY) not set in .env file", file=sys.stderr)
             return 1
         
         print(f"\n🤖 Running LLM-powered '{args.crew}' crew...\n")
