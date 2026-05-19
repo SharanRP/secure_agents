@@ -1,0 +1,46 @@
+{
+  "timestamp": "2026-04-05T05:12:53.996203+00:00",
+  "events_per_agent": 50,
+  "results": [
+    {
+      "operation": "Concurrent_behavior_monitoring",
+      "duration_sec": 0.04,
+      "total_operations": 500,
+      "throughput": 12057.41,
+      "latency_p50_ms": 0.0598,
+      "latency_p95_ms": 0.0678,
+      "latency_p99_ms": 0.0894,
+      "concurrent_agents": 10
+    },
+    {
+      "operation": "Concurrent_behavior_monitoring",
+      "duration_sec": 0.2,
+      "total_operations": 2500,
+      "throughput": 12477.6,
+      "latency_p50_ms": 0.0582,
+      "latency_p95_ms": 0.0635,
+      "latency_p99_ms": 0.0836,
+      "concurrent_agents": 50
+    },
+    {
+      "operation": "Concurrent_behavior_monitoring",
+      "duration_sec": 0.41,
+      "total_operations": 5000,
+      "throughput": 12338.22,
+      "latency_p50_ms": 0.0583,
+      "latency_p95_ms": 0.0638,
+      "latency_p99_ms": 0.0833,
+      "concurrent_agents": 100
+    },
+    {
+      "operation": "Concurrent_behavior_monitoring",
+      "duration_sec": 0.82,
+      "total_operations": 10000,
+      "throughput": 12209.82,
+      "latency_p50_ms": 0.0583,
+      "latency_p95_ms": 0.0654,
+      "latency_p99_ms": 0.0974,
+      "concurrent_agents": 200
+    }
+  ]
+}
