@@ -26,7 +26,7 @@ simulator = [
 ]
 behavior-ml = [
     # Optional heavy deps for LSTM/Transformer sequence modeling
-    "torch>=2.2.0",
+    "torch>=2.13.0",
 ]
 pqc = [
     # Post-quantum cryptography - optional due to platform constraints
